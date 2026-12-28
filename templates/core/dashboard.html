@@ -1,0 +1,182 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}{{ lesson.title }} — PyPath{% endblock %}
+
+{% block extra_head %}
+    <!-- CodeMirror 5 Editor + Python Mode + Addons + Light/Dark Themes -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/theme/eclipse.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/theme/dracula.min.css">
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/python/python.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/closebrackets.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/matchbrackets.min.js"></script>
+
+    <style>
+        .CodeMirror {
+            height: 340px;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+            font-size: 14px;
+            line-height: 1.55;
+            border-radius: 0;
+        }
+        @media (min-width: 1024px) {
+            .CodeMirror {
+                height: 390px;
+            }
+        }
+    </style>
+{% endblock %}
+
+{% block content %}
+<div id="pypath-workspace"
+     data-worker-url="{% static 'js/pyodide-worker.js' %}"
+     x-data="{ mobileTab: 'learn' }"
+     @pypath:show-compiler.window="mobileTab = 'compiler'">
+
+    <!-- Mobile Switcher (hidden on desktop where both columns sit side by side) -->
+    <div class="lg:hidden mb-3">
+        <div role="tablist" class="tabs tabs-boxed bg-base-100 border border-base-300 p-1">
+            <button type="button"
+                    role="tab"
+                    class="tab flex-1 font-medium"
+                    :class="mobileTab === 'learn' ? 'tab-active bg-primary text-primary-content rounded-md' : ''"
+                    @click="mobileTab = 'learn'">
+                Learn Basics
+            </button>
+            <button type="button"
+                    role="tab"
+                    class="tab flex-1 font-medium"
+                    :class="mobileTab === 'compiler' ? 'tab-active bg-primary text-primary-content rounded-md' : ''"
+                    @click="mobileTab = 'compiler'; window.PyPathCompiler && window.PyPathCompiler.refreshEditor()">
+                Online Compiler
+            </button>
+        </div>
+    </div>
+
+    <!-- Single Split Workspace -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+        <!-- Left Column: Free Python Basic Concepts (HTMX swaps inside #lesson-panel) -->
+        <section id="lesson-panel"
+                 class="lg:col-span-5"
+                 :class="mobileTab === 'learn' ? 'block' : 'hidden lg:block'">
+            {% include "core/partials/lesson_panel.html" %}
+        </section>
+
+        <!-- Right Column: Online Browser Python Compiler -->
+        <section class="lg:col-span-7 lg:sticky lg:top-[4.5rem]"
+                 :class="mobileTab === 'compiler' ? 'block' : 'hidden lg:block'">
+            <div class="card bg-base-100 border border-base-300 shadow-sm overflow-hidden">
+
+                <!-- Compiler Toolbar -->
+                <div class="px-4 py-3 border-b border-base-300 bg-base-100 flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center gap-2.5">
+                        <span class="font-semibold text-sm sm:text-base">Online Python Compiler</span>
+                        <span id="pyodide-status-badge" class="badge badge-warning badge-outline badge-sm gap-1.5 font-medium">
+                            <span id="pyodide-status-dot" class="w-2 h-2 rounded-full bg-warning animate-pulse"></span>
+                            <span id="pyodide-status-text">Loading Python...</span>
+                        </span>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-1.5">
+                        <button type="button"
+                                id="btn-run-code"
+                                onclick="window.PyPathCompiler && window.PyPathCompiler.runCode()"
+                                class="btn btn-primary btn-sm gap-1.5"
+                                title="Run code (Ctrl+Enter)">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
+                                <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z" clip-rule="evenodd" />
+                            </svg>
+                            Run
+                            <kbd class="kbd kbd-xs hidden sm:inline-flex bg-primary-content/20 text-primary-content border-none">Ctrl+Enter</kbd>
+                        </button>
+
+                        <button type="button"
+                                id="btn-stop-code"
+                                onclick="window.PyPathCompiler && window.PyPathCompiler.stopCode()"
+                                disabled
+                                class="btn btn-error btn-outline btn-sm"
+                                title="Stop running program">
+                            Stop
+                        </button>
+
+                        <button type="button"
+                                onclick="window.PyPathCompiler && window.PyPathCompiler.loadActiveLessonIntoCompiler({ autoRun: false })"
+                                class="btn btn-ghost btn-sm border border-base-300"
+                                title="Reset editor back to the current lesson example">
+                            Reset
+                        </button>
+
+                        <button type="button"
+                                onclick="window.PyPathCompiler && window.PyPathCompiler.loadBlankScratchpad()"
+                                class="btn btn-ghost btn-sm border border-base-300"
+                                title="Open a clean blank scratchpad">
+                            Scratchpad
+                        </button>
+                    </div>
+                </div>
+
+                <!-- CodeMirror Editor -->
+                <div class="border-b border-base-300">
+                    <textarea id="code-editor" aria-label="Python code editor"></textarea>
+                </div>
+
+                <!-- Collapsible Program Input (stdin) -->
+                <div class="collapse collapse-arrow rounded-none border-b border-base-300 bg-base-200/40">
+                    <input id="stdin-collapse-toggle" type="checkbox" />
+                    <div class="collapse-title py-2.5 min-h-0 text-xs font-semibold uppercase tracking-wider text-base-content/70 flex items-center gap-2">
+                        <span>Program Input (stdin)</span>
+                        <span class="font-normal normal-case text-base-content/55">
+                            — optional, one line per <code class="font-mono">input()</code> call
+                        </span>
+                    </div>
+                    <div class="collapse-content pt-0 pb-3 px-4">
+                        <textarea id="compiler-stdin"
+                                  rows="2"
+                                  class="textarea textarea-bordered w-full font-mono text-xs bg-base-100"
+                                  placeholder="Example:&#10;Aarav&#10;2006"></textarea>
+                    </div>
+                </div>
+
+                <!-- Output Terminal Panel -->
+                <div class="bg-neutral text-neutral-content">
+                    <div class="px-4 py-2 border-b border-neutral-content/15 flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-2">
+                            <span class="text-xs font-semibold uppercase tracking-wider text-neutral-content/75">
+                                Output
+                            </span>
+                            <span id="compiler-runtime" class="badge badge-ghost badge-xs text-[11px] hidden"></span>
+                        </div>
+                        <button type="button"
+                                onclick="window.PyPathCompiler && window.PyPathCompiler.clearOutput()"
+                                class="btn btn-ghost btn-xs text-neutral-content/70 hover:text-neutral-content">
+                            Clear Output
+                        </button>
+                    </div>
+
+                    <div class="p-4 min-h-[150px] max-h-[260px] overflow-y-auto font-mono text-xs sm:text-sm leading-relaxed">
+                        <p id="compiler-empty" class="text-neutral-content/50 italic">
+                            Click <strong>Run</strong> (or press Ctrl+Enter) to run your Python code right inside your browser.
+                        </p>
+                        <pre id="compiler-stdout" class="hidden whitespace-pre-wrap break-words text-emerald-300"></pre>
+                        <pre id="compiler-stderr" class="hidden whitespace-pre-wrap break-words text-rose-300 mt-2"></pre>
+
+                        <div id="compiler-error-tip" class="hidden mt-3 rounded-md bg-amber-500/15 border border-amber-400/30 px-3 py-2 text-xs text-amber-200 font-sans">
+                            <strong>Hint:</strong> <span id="compiler-error-tip-text"></span>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+    <script src="{% static 'js/compiler.js' %}"></script>
+{% endblock %}

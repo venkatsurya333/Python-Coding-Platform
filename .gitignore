@@ -1,0 +1,22 @@
+# Virtual environment
+.venv/
+
+# Environment variables & secrets (NEVER commit these!)
+.env
+
+# Python cache files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Local SQLite database (temporary)
+db.sqlite3
+
+# Django collected static files & user uploads
+staticfiles/
+media/
+
+# VS Code / OS junk
+.vscode/
+.DS_Store
+Thumbs.db

@@ -1,0 +1,210 @@
+<!-- Three-Line Topic Menu (HTMX swaps only #lesson-panel, keeping Pyodide alive) -->
+<div class="relative"
+     x-data="{ menuOpen: false }"
+     @click.outside="menuOpen = false"
+     @keydown.escape.window="menuOpen = false">
+    <div class="card bg-base-100 border border-base-300 shadow-sm">
+        <div class="px-3.5 py-2.5 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5 min-w-0">
+                <button type="button"
+                        id="topics-menu-toggle"
+                        @click="menuOpen = !menuOpen"
+                        :aria-expanded="menuOpen.toString()"
+                        aria-controls="topics-menu-dropdown"
+                        aria-label="Toggle Python topics menu"
+                        class="btn btn-sm btn-ghost btn-square border border-base-300 shrink-0">
+                    <!-- Three-line hamburger icon -->
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
+                    </svg>
+                </button>
+                <div class="min-w-0">
+                    <h2 class="text-xs font-semibold uppercase tracking-wider text-base-content/70 truncate">
+                        Python Basic Concepts
+                    </h2>
+                    <p class="text-xs text-base-content/60 truncate">
+                        {{ lesson.number }}. {{ lesson.short_title }}
+                    </p>
+                </div>
+            </div>
+
+            <span class="badge badge-ghost badge-sm shrink-0">
+                Topic {{ lesson.number }} / {{ total_lessons }}
+            </span>
+        </div>
+    </div>
+
+    <!-- Dropdown Topics Menu -->
+    <div id="topics-menu-dropdown"
+         style="display: none;"
+         :style="menuOpen ? 'display: block;' : 'display: none;'"
+         class="absolute left-0 right-0 mt-2 z-30 card bg-base-100 border border-base-300 shadow-lg">
+        <ul class="menu p-2 gap-1 text-sm">
+            {% for item in lessons %}
+                <li>
+                    <a href="{% url 'core:dashboard' %}?lesson={{ item.slug }}"
+                       hx-get="{% url 'core:lesson_detail' item.slug %}"
+                       hx-target="#lesson-panel"
+                       hx-swap="innerHTML"
+                       hx-push-url="{% url 'core:dashboard' %}?lesson={{ item.slug }}"
+                       @click="menuOpen = false"
+                       data-lesson-pill="{{ item.slug }}"
+                       {% if item.slug == lesson.slug %}data-active="true"{% endif %}
+                       class="flex items-center justify-between gap-2 {% if item.slug == lesson.slug %}active font-semibold{% endif %}">
+                        <span class="truncate">
+                            <span class="opacity-70 mr-1">{{ item.number }}.</span>{{ item.short_title }}
+                        </span>
+                        <svg data-pill-check
+                             xmlns="http://www.w3.org/2000/svg"
+                             class="h-4 w-4 shrink-0 hidden {% if item.slug == lesson.slug %}text-primary-content{% else %}text-success{% endif %}"
+                             viewBox="0 0 20 20"
+                             fill="currentColor">
+                            <path fill-rule="evenodd"
+                                  d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"
+                                  clip-rule="evenodd" />
+                        </svg>
+                    </a>
+                </li>
+            {% endfor %}
+        </ul>
+    </div>
+</div>
+
+<!-- Active Lesson Content Card -->
+<article class="card bg-base-100 border border-base-300 shadow-sm mt-4">
+    <div class="card-body p-4 sm:p-5 gap-4">
+        <!-- Lesson Header & Mark Complete -->
+        <div class="flex flex-wrap items-start justify-between gap-3 border-b border-base-300 pb-3">
+            <div class="space-y-1">
+                <div class="flex flex-wrap items-center gap-2">
+                    <span class="badge badge-primary badge-sm font-medium">
+                        Lesson {{ lesson.number }}
+                    </span>
+                    <span class="badge badge-ghost badge-sm">
+                        ~{{ lesson.minutes }} min
+                    </span>
+                </div>
+                <h1 class="text-xl sm:text-2xl font-bold tracking-tight">
+                    {{ lesson.title }}
+                </h1>
+                <p class="text-sm text-base-content/75">
+                    {{ lesson.summary }}
+                </p>
+            </div>
+
+            <button type="button"
+                    id="lesson-complete-btn"
+                    data-lesson-slug="{{ lesson.slug }}"
+                    onclick="window.PyPathCompiler && window.PyPathCompiler.toggleLessonComplete('{{ lesson.slug }}')"
+                    class="btn btn-sm btn-outline gap-1.5 shrink-0">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+                </svg>
+                <span data-complete-label>Mark Complete</span>
+            </button>
+        </div>
+
+        <!-- Core Concepts -->
+        <section class="space-y-2">
+            <h3 class="text-xs font-semibold uppercase tracking-wider text-base-content/60">
+                Key Concepts
+            </h3>
+            <ul class="space-y-2 text-sm leading-relaxed">
+                {% for point in lesson.concepts %}
+                    <li class="flex items-start gap-2.5">
+                        <span class="mt-1.5 w-1.5 h-1.5 rounded-full bg-primary shrink-0"></span>
+                        <span>{{ point }}</span>
+                    </li>
+                {% endfor %}
+            </ul>
+        </section>
+
+        <!-- Helpful Beginner Tip -->
+        <div class="rounded-lg bg-info/10 border border-info/25 px-3.5 py-2.5 text-xs sm:text-sm flex items-start gap-2.5">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-info shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+            <p class="text-base-content/85">
+                <strong class="font-semibold">Tip:</strong> {{ lesson.tip }}
+            </p>
+        </div>
+
+        <!-- Example Code Preview + Load Buttons -->
+        <section class="space-y-2">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <h3 class="text-xs font-semibold uppercase tracking-wider text-base-content/60">
+                    Example Code
+                </h3>
+                <div class="flex items-center gap-2">
+                    <button type="button"
+                            onclick="window.PyPathCompiler && window.PyPathCompiler.loadActiveLessonIntoCompiler({ autoRun: false })"
+                            class="btn btn-xs sm:btn-sm btn-outline">
+                        Load in Editor
+                    </button>
+                    <button type="button"
+                            onclick="window.PyPathCompiler && window.PyPathCompiler.loadActiveLessonIntoCompiler({ autoRun: true })"
+                            class="btn btn-xs sm:btn-sm btn-primary gap-1">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" viewBox="0 0 20 20" fill="currentColor">
+                            <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z" clip-rule="evenodd" />
+                        </svg>
+                        Load &amp; Run
+                    </button>
+                </div>
+            </div>
+
+            <pre class="rounded-lg bg-base-200 border border-base-300 p-3 text-xs font-mono overflow-x-auto leading-relaxed"><code>{{ lesson.code }}</code></pre>
+        </section>
+
+        <!-- Mini Practice Exercise -->
+        <section class="rounded-lg border border-base-300 bg-base-200/40 p-3.5 space-y-2" x-data="{ showHint: false }">
+            <div class="flex items-center justify-between gap-2">
+                <h3 class="text-xs font-semibold uppercase tracking-wider text-base-content/70">
+                    Try It Yourself
+                </h3>
+                <button type="button"
+                        @click="showHint = !showHint"
+                        class="btn btn-ghost btn-xs text-primary">
+                    <span x-text="showHint ? 'Hide Hint' : 'Show Hint'">Show Hint</span>
+                </button>
+            </div>
+            <p class="text-sm">{{ lesson.exercise }}</p>
+            <div x-show="showHint" x-cloak class="rounded bg-base-100 border border-base-300 px-3 py-2 text-xs font-mono text-base-content/80">
+                {{ lesson.hint }}
+            </div>
+        </section>
+
+        <!-- Previous / Next Lesson Controls -->
+        <div class="flex items-center justify-between gap-3 pt-2 border-t border-base-300">
+            {% if prev_lesson %}
+                <a href="{% url 'core:dashboard' %}?lesson={{ prev_lesson.slug }}"
+                   hx-get="{% url 'core:lesson_detail' prev_lesson.slug %}"
+                   hx-target="#lesson-panel"
+                   hx-swap="innerHTML"
+                   hx-push-url="{% url 'core:dashboard' %}?lesson={{ prev_lesson.slug }}"
+                   class="btn btn-sm btn-ghost border border-base-300 gap-1">
+                    &larr; {{ prev_lesson.short_title }}
+                </a>
+            {% else %}
+                <span></span>
+            {% endif %}
+
+            {% if next_lesson %}
+                <a href="{% url 'core:dashboard' %}?lesson={{ next_lesson.slug }}"
+                   hx-get="{% url 'core:lesson_detail' next_lesson.slug %}"
+                   hx-target="#lesson-panel"
+                   hx-swap="innerHTML"
+                   hx-push-url="{% url 'core:dashboard' %}?lesson={{ next_lesson.slug }}"
+                   class="btn btn-sm btn-primary btn-outline gap-1">
+                    Next: {{ next_lesson.short_title }} &rarr;
+                </a>
+            {% else %}
+                <span class="badge badge-success badge-outline py-3 px-3 text-xs font-medium">
+                    All basic topics reached!
+                </span>
+            {% endif %}
+        </div>
+    </div>
+</article>
+
+<!-- Safe JSON payload read by compiler.js -->
+{{ lesson_payload|json_script:"lesson-payload-data" }}
