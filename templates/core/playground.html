@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Python Playground — PyPath{% endblock %}
+
+{% block extra_head %}
+    <!-- CodeMirror 5 Editor + Python Mode + Addons + Light/Dark Themes -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/theme/eclipse.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/theme/dracula.min.css">
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/python/python.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/closebrackets.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/matchbrackets.min.js"></script>
+{% endblock %}
+
+{% block content %}
+<div id="pypath-workspace"
+     data-worker-url="{% static 'js/pyodide-worker.js' %}"
+     data-page-mode="playground"
+     x-data="{ activePreset: '{{ playground_presets.0.slug }}' }"
+     class="space-y-4">
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        <!-- Left Sidebar: Starter Program Selections & Quick Reference -->
+        <aside class="lg:col-span-4 space-y-4">
+            <section class="card bg-base-100/95 backdrop-blur border border-base-300 py-surface-card">
+                <div class="card-body p-4 gap-3">
+                    <div>
+                        <span class="badge badge-secondary badge-sm font-medium">Sandbox Mode</span>
+                        <h1 class="text-lg font-bold tracking-tight mt-1">Starter Programs</h1>
+                        <p class="text-xs text-base-content/70">
+                            Pick a starter template below to experiment, edit freely, and watch the terminal &amp; Output Graph update live.
+                        </p>
+                    </div>
+
+                    <div class="space-y-2">
+                        {% for preset in playground_presets %}
+                            <button type="button"
+                                    @click="activePreset = '{{ preset.slug }}'; window.PyPathCompiler && window.PyPathCompiler.loadPlaygroundPreset('{{ preset.slug }}')"
+                                    :class="activePreset === '{{ preset.slug }}' ? 'border-primary bg-primary/10' : 'border-base-300 bg-base-200/40 hover:bg-base-200/75'"
+                                    class="w-full text-left rounded-xl border p-3 transition-all">
+                                <div class="flex items-center justify-between gap-2">
+                                    <span class="font-semibold text-sm">{{ preset.title }}</span>
+                                    <span class="badge badge-ghost badge-xs">{{ preset.category }}</span>
+                                </div>
+                                <p class="text-xs text-base-content/70 mt-1 leading-relaxed">{{ preset.description }}</p>
+                            </button>
+                        {% endfor %}
+                    </div>
+                </div>
+            </section>
+
+            <!-- Student-Friendly Python Cheat Sheet -->
+            <section class="card bg-base-100/95 backdrop-blur border border-base-300 py-surface-card">
+                <div class="card-body p-4 gap-2.5">
+                    <h2 class="text-xs font-semibold uppercase tracking-wider text-base-content/65">Student Quick Cheat Sheet</h2>
+                    <div class="space-y-1.5 text-xs font-mono">
+                        <div class="rounded-lg bg-base-200/70 px-2.5 py-1.5 flex justify-between gap-2">
+                            <span class="text-primary">print(f"x = {x}")</span>
+                            <span class="font-sans text-base-content/60">Format output</span>
+                        </div>
+                        <div class="rounded-lg bg-base-200/70 px-2.5 py-1.5 flex justify-between gap-2">
+                            <span class="text-primary">for i in range(1, 6):</span>
+                            <span class="font-sans text-base-content/60">Loop 1..5</span>
+                        </div>
+                        <div class="rounded-lg bg-base-200/70 px-2.5 py-1.5 flex justify-between gap-2">
+                            <span class="text-primary">if x &gt;= 80: ... else:</span>
+                            <span class="font-sans text-base-content/60">Branch logic</span>
+                        </div>
+                        <div class="rounded-lg bg-base-200/70 px-2.5 py-1.5 flex justify-between gap-2">
+                            <span class="text-primary">def calc(a, b): return a+b</span>
+                            <span class="font-sans text-base-content/60">Reusable func</span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </aside>
+
+        <!-- Right Main Area: Full Compiler with Slide-Up Terminal -->
+        <section class="lg:col-span-8 lg:sticky lg:top-[4.5rem]">
+            {% include "components/compiler_widget.html" with compiler_mode="playground" %}
+        </section>
+    </div>
+</div>
+
+{{ playground_presets|json_script:"playground-presets-data" }}
+{% endblock %}
+
+{% block extra_scripts %}
+    <script src="{% static 'js/graphs.js' %}"></script>
+    <script src="{% static 'js/compiler.js' %}"></script>
+{% endblock %}

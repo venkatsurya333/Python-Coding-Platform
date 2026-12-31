@@ -1,9 +1,9 @@
-<!-- Three-Line Topic Menu (HTMX swaps only #lesson-panel, keeping Pyodide alive) -->
+<!-- Level Selector Header (HTMX swaps only #lesson-panel, keeping Pyodide alive) -->
 <div class="relative"
      x-data="{ menuOpen: false }"
      @click.outside="menuOpen = false"
      @keydown.escape.window="menuOpen = false">
-    <div class="card bg-base-100 border border-base-300 shadow-sm">
+    <div class="card bg-base-100/95 backdrop-blur border border-base-300 py-surface-card overflow-hidden">
         <div class="px-3.5 py-2.5 flex items-center justify-between gap-2">
             <div class="flex items-center gap-2.5 min-w-0">
                 <button type="button"
@@ -11,83 +11,122 @@
                         @click="menuOpen = !menuOpen"
                         :aria-expanded="menuOpen.toString()"
                         aria-controls="topics-menu-dropdown"
-                        aria-label="Toggle Python topics menu"
-                        class="btn btn-sm btn-ghost btn-square border border-base-300 shrink-0">
-                    <!-- Three-line hamburger icon -->
-                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        aria-label="Toggle Python levels menu"
+                        class="btn btn-sm btn-ghost btn-square border border-base-300 shrink-0 transition-transform active:scale-95">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 transition-transform duration-200" :class="menuOpen ? 'rotate-90 text-primary' : ''" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
                     </svg>
                 </button>
                 <div class="min-w-0">
-                    <h2 class="text-xs font-semibold uppercase tracking-wider text-base-content/70 truncate">
-                        Python Basic Concepts
+                    <h2 class="text-xs font-semibold uppercase tracking-wider text-base-content/65 truncate">
+                        Python Course Levels
                     </h2>
-                    <p class="text-xs text-base-content/60 truncate">
-                        {{ lesson.number }}. {{ lesson.short_title }}
+                    <p class="text-xs text-base-content/80 font-medium truncate">
+                        Level {{ lesson.number }} · {{ lesson.short_title }}
                     </p>
                 </div>
             </div>
 
-            <span class="badge badge-ghost badge-sm shrink-0">
-                Topic {{ lesson.number }} / {{ total_lessons }}
+            <span class="badge badge-primary badge-outline badge-sm shrink-0 font-mono">
+                Level {{ lesson.number }} / {{ total_lessons }}
             </span>
+        </div>
+
+        <!-- Interactive 8-Level Stepper Strip -->
+        <div class="px-3.5 pb-2.5 flex items-center gap-1" aria-label="Course level navigation">
+            {% for item in lessons %}
+                <a href="{% url 'core:lesson_detail' item.slug %}"
+                   hx-get="{% url 'core:lesson_detail' item.slug %}"
+                   hx-target="#lesson-panel"
+                   hx-swap="innerHTML"
+                   hx-push-url="{% url 'core:lesson_detail' item.slug %}"
+                   data-lesson-step="{{ item.slug }}"
+                   title="Level {{ item.number }}: {{ item.short_title }}"
+                   class="group relative flex-1 h-2 rounded-full transition-all duration-300 {% if item.slug == lesson.slug %}bg-primary scale-y-125 shadow-sm{% else %}bg-base-300 hover:bg-primary/50{% endif %}">
+                    <span class="sr-only">{{ item.title }}</span>
+                </a>
+            {% endfor %}
         </div>
     </div>
 
-    <!-- Dropdown Topics Menu -->
+    <!-- Dropdown Levels Menu -->
     <div id="topics-menu-dropdown"
-         style="display: none;"
-         :style="menuOpen ? 'display: block;' : 'display: none;'"
-         class="absolute left-0 right-0 mt-2 z-30 card bg-base-100 border border-base-300 shadow-lg">
+         x-show="menuOpen"
+         x-cloak
+         x-transition:enter="transition ease-out duration-180"
+         x-transition:enter-start="opacity-0 -translate-y-2 scale-95"
+         x-transition:enter-end="opacity-100 translate-y-0 scale-100"
+         x-transition:leave="transition ease-in duration-120"
+         x-transition:leave-start="opacity-100 translate-y-0 scale-100"
+         x-transition:leave-end="opacity-0 -translate-y-1 scale-95"
+         class="absolute left-0 right-0 mt-2 z-30 card bg-base-100 border border-base-300 shadow-xl">
         <ul class="menu p-2 gap-1 text-sm">
             {% for item in lessons %}
                 <li>
-                    <a href="{% url 'core:dashboard' %}?lesson={{ item.slug }}"
+                    <a href="{% url 'core:lesson_detail' item.slug %}"
                        hx-get="{% url 'core:lesson_detail' item.slug %}"
                        hx-target="#lesson-panel"
                        hx-swap="innerHTML"
-                       hx-push-url="{% url 'core:dashboard' %}?lesson={{ item.slug }}"
+                       hx-push-url="{% url 'core:lesson_detail' item.slug %}"
                        @click="menuOpen = false"
                        data-lesson-pill="{{ item.slug }}"
                        {% if item.slug == lesson.slug %}data-active="true"{% endif %}
-                       class="flex items-center justify-between gap-2 {% if item.slug == lesson.slug %}active font-semibold{% endif %}">
+                       class="flex items-center justify-between gap-2 transition-colors {% if item.slug == lesson.slug %}active font-semibold{% endif %}">
                         <span class="truncate">
-                            <span class="opacity-70 mr-1">{{ item.number }}.</span>{{ item.short_title }}
+                            <span class="opacity-65 mr-1.5 font-mono text-xs">L{{ item.number }}</span>{{ item.short_title }}
                         </span>
-                        <svg data-pill-check
-                             xmlns="http://www.w3.org/2000/svg"
-                             class="h-4 w-4 shrink-0 hidden {% if item.slug == lesson.slug %}text-primary-content{% else %}text-success{% endif %}"
-                             viewBox="0 0 20 20"
-                             fill="currentColor">
-                            <path fill-rule="evenodd"
-                                  d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"
-                                  clip-rule="evenodd" />
-                        </svg>
+                        <span class="flex items-center gap-1.5 shrink-0">
+                            <span class="text-[11px] opacity-60 font-mono">{{ item.questions|length }}Q</span>
+                            <svg data-pill-check
+                                 xmlns="http://www.w3.org/2000/svg"
+                                 class="h-4 w-4 shrink-0 hidden {% if item.slug == lesson.slug %}text-primary-content{% else %}text-success{% endif %}"
+                                 viewBox="0 0 20 20"
+                                 fill="currentColor">
+                                <path fill-rule="evenodd"
+                                      d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"
+                                      clip-rule="evenodd" />
+                            </svg>
+                        </span>
                     </a>
                 </li>
             {% endfor %}
         </ul>
+        <div class="px-3 py-2 border-t border-base-300 bg-base-200/50 rounded-b-2xl flex items-center justify-between text-xs">
+            <span class="text-base-content/65">Filter by track or difficulty</span>
+            <a href="{% url 'core:topics' %}" class="link link-primary font-semibold">All Levels &amp; Topics &rarr;</a>
+        </div>
     </div>
 </div>
 
-<!-- Active Lesson Content Card -->
-<article class="card bg-base-100 border border-base-300 shadow-sm mt-4">
+<!-- Active Level Content Card -->
+<article x-data="{ panelTab: 'learn', activeQ: 0 }"
+         @pypath:switch-panel-tab.window="panelTab = $event.detail.tab"
+         class="card bg-base-100/95 backdrop-blur border border-base-300 py-surface-card mt-4">
     <div class="card-body p-4 sm:p-5 gap-4">
-        <!-- Lesson Header & Mark Complete -->
-        <div class="flex flex-wrap items-start justify-between gap-3 border-b border-base-300 pb-3">
-            <div class="space-y-1">
-                <div class="flex flex-wrap items-center gap-2">
+
+        <!-- Level Header & Batch Badge Toggle -->
+        <div class="py-stagger py-stagger-1 flex flex-wrap items-start justify-between gap-3 border-b border-base-300 pb-3.5">
+            <div class="space-y-1.5">
+                <div class="flex flex-wrap items-center gap-1.5">
                     <span class="badge badge-primary badge-sm font-medium">
-                        Lesson {{ lesson.number }}
+                        Level {{ lesson.number }}
                     </span>
-                    <span class="badge badge-ghost badge-sm">
+                    <span class="badge badge-secondary badge-outline badge-sm">
+                        {{ lesson.level_label }}
+                    </span>
+                    <span class="badge badge-ghost badge-sm font-mono">
                         ~{{ lesson.minutes }} min
+                    </span>
+                    <span id="level-batch-pill"
+                          data-batch-slug="{{ lesson.slug }}"
+                          class="badge badge-outline badge-sm gap-1 font-medium">
+                        {{ lesson.badge_name }}
                     </span>
                 </div>
                 <h1 class="text-xl sm:text-2xl font-bold tracking-tight">
                     {{ lesson.title }}
                 </h1>
-                <p class="text-sm text-base-content/75">
+                <p class="text-sm text-base-content/75 leading-relaxed">
                     {{ lesson.summary }}
                 </p>
             </div>
@@ -95,116 +134,271 @@
             <button type="button"
                     id="lesson-complete-btn"
                     data-lesson-slug="{{ lesson.slug }}"
-                    onclick="window.PyPathCompiler && window.PyPathCompiler.toggleLessonComplete('{{ lesson.slug }}')"
-                    class="btn btn-sm btn-outline gap-1.5 shrink-0">
+                    onclick="window.PyPathCompiler && window.PyPathCompiler.toggleLessonComplete('{{ lesson.slug }}', this)"
+                    class="btn btn-sm btn-outline gap-1.5 shrink-0 transition-all active:scale-95">
                 <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
                 </svg>
-                <span data-complete-label>Mark Complete</span>
+                <span data-complete-label>Complete Level</span>
             </button>
         </div>
 
-        <!-- Core Concepts -->
-        <section class="space-y-2">
-            <h3 class="text-xs font-semibold uppercase tracking-wider text-base-content/60">
-                Key Concepts
-            </h3>
-            <ul class="space-y-2 text-sm leading-relaxed">
-                {% for point in lesson.concepts %}
-                    <li class="flex items-start gap-2.5">
-                        <span class="mt-1.5 w-1.5 h-1.5 rounded-full bg-primary shrink-0"></span>
-                        <span>{{ point }}</span>
-                    </li>
-                {% endfor %}
-            </ul>
-        </section>
-
-        <!-- Helpful Beginner Tip -->
-        <div class="rounded-lg bg-info/10 border border-info/25 px-3.5 py-2.5 text-xs sm:text-sm flex items-start gap-2.5">
-            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-info shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-            </svg>
-            <p class="text-base-content/85">
-                <strong class="font-semibold">Tip:</strong> {{ lesson.tip }}
-            </p>
+        <!-- Interactive Learn vs Practice Questions Tabs -->
+        <div role="tablist" class="tabs tabs-boxed bg-base-200/80 border border-base-300/80 p-1">
+            <button type="button"
+                    role="tab"
+                    @click="panelTab = 'learn'"
+                    :class="panelTab === 'learn' ? 'tab-active bg-primary text-primary-content rounded-md font-semibold' : ''"
+                    class="tab flex-1 text-xs sm:text-sm transition-all">
+                Learn &amp; Visuals
+            </button>
+            <button type="button"
+                    role="tab"
+                    @click="panelTab = 'practice'"
+                    :class="panelTab === 'practice' ? 'tab-active bg-primary text-primary-content rounded-md font-semibold' : ''"
+                    class="tab flex-1 text-xs sm:text-sm gap-1.5 transition-all">
+                <span>Practice Questions</span>
+                <span class="badge badge-xs font-mono"
+                      :class="panelTab === 'practice' ? 'bg-primary-content/20 text-primary-content border-none' : 'badge-ghost'">
+                    <span id="level-solved-count" data-total-q="{{ lesson.questions|length }}">0</span>/{{ lesson.questions|length }}
+                </span>
+            </button>
         </div>
 
-        <!-- Example Code Preview + Load Buttons -->
-        <section class="space-y-2">
-            <div class="flex flex-wrap items-center justify-between gap-2">
+        <!-- TAB 1: LEARN & VISUALS -->
+        <div x-show="panelTab === 'learn'" class="space-y-4">
+            <!-- Subtopics Covered -->
+            <section class="py-stagger py-stagger-2 space-y-2">
                 <h3 class="text-xs font-semibold uppercase tracking-wider text-base-content/60">
-                    Example Code
+                    Topics Covered
                 </h3>
-                <div class="flex items-center gap-2">
-                    <button type="button"
-                            onclick="window.PyPathCompiler && window.PyPathCompiler.loadActiveLessonIntoCompiler({ autoRun: false })"
-                            class="btn btn-xs sm:btn-sm btn-outline">
-                        Load in Editor
-                    </button>
-                    <button type="button"
-                            onclick="window.PyPathCompiler && window.PyPathCompiler.loadActiveLessonIntoCompiler({ autoRun: true })"
-                            class="btn btn-xs sm:btn-sm btn-primary gap-1">
-                        <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" viewBox="0 0 20 20" fill="currentColor">
-                            <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z" clip-rule="evenodd" />
-                        </svg>
-                        Load &amp; Run
-                    </button>
+                <div class="flex flex-wrap gap-1.5">
+                    {% for topic in lesson.topics %}
+                        <span class="badge badge-ghost border border-base-300/90 text-xs py-2.5 px-2.5">{{ topic }}</span>
+                    {% endfor %}
                 </div>
+            </section>
+
+            <!-- Core Concepts -->
+            <section class="py-stagger py-stagger-3 space-y-2">
+                <h3 class="text-xs font-semibold uppercase tracking-wider text-base-content/60">
+                    Key Concepts
+                </h3>
+                <ul class="space-y-2 text-sm leading-relaxed">
+                    {% for point in lesson.concepts %}
+                        <li class="flex items-start gap-2.5 rounded-lg bg-base-200/45 border border-base-300/60 px-3 py-2 transition-colors hover:border-primary/40 hover:bg-base-200/70">
+                            <span class="mt-0.5 w-5 h-5 rounded-md bg-primary/15 text-primary font-mono text-[11px] font-bold flex items-center justify-center shrink-0">
+                                {{ forloop.counter }}
+                            </span>
+                            <span>{{ point }}</span>
+                        </li>
+                    {% endfor %}
+                </ul>
+            </section>
+
+            <!-- Interactive Visual Concept Graph -->
+            <section id="lesson-concept-graph"
+                     class="py-stagger py-stagger-4 rounded-xl border border-base-300 bg-gradient-to-br from-base-200/60 via-base-100 to-base-200/50 p-3.5 space-y-2.5">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center gap-2">
+                        <span class="w-2 h-2 rounded-full bg-primary animate-pulse"></span>
+                        <h3 class="text-xs font-semibold uppercase tracking-wider text-base-content/75">
+                            Interactive Concept Graph
+                        </h3>
+                    </div>
+                    <span id="concept-graph-mode-badge" class="badge badge-ghost badge-xs font-mono">
+                        Visual Model
+                    </span>
+                </div>
+                <div id="lesson-concept-graph-body"
+                     data-slug="{{ lesson.slug }}"
+                     class="min-h-[144px]">
+                </div>
+            </section>
+
+            <!-- Helpful Beginner Tip -->
+            <div class="py-stagger py-stagger-5 rounded-xl bg-info/10 border border-info/25 px-3.5 py-2.5 text-xs sm:text-sm flex items-start gap-2.5">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-info shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+                <p class="text-base-content/85">
+                    <strong class="font-semibold">Student Tip:</strong> {{ lesson.tip }}
+                </p>
             </div>
 
-            <pre class="rounded-lg bg-base-200 border border-base-300 p-3 text-xs font-mono overflow-x-auto leading-relaxed"><code>{{ lesson.code }}</code></pre>
-        </section>
+            <!-- Example Code Preview + Load Buttons -->
+            <section class="py-stagger py-stagger-6 space-y-2">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h3 class="text-xs font-semibold uppercase tracking-wider text-base-content/60">
+                        Example Code
+                    </h3>
+                    <div class="flex flex-wrap items-center gap-1.5">
+                        <button type="button"
+                                onclick="window.PyPathCompiler && window.PyPathCompiler.copyLessonCode(this)"
+                                class="btn btn-xs sm:btn-sm btn-ghost border border-base-300"
+                                title="Copy example code">
+                            Copy
+                        </button>
+                        <button type="button"
+                                onclick="window.PyPathCompiler && window.PyPathCompiler.loadActiveLessonIntoCompiler({ autoRun: false })"
+                                class="btn btn-xs sm:btn-sm btn-outline">
+                            Load in Editor
+                        </button>
+                        <button type="button"
+                                onclick="window.PyPathCompiler && window.PyPathCompiler.loadActiveLessonIntoCompiler({ autoRun: true })"
+                                class="btn btn-xs sm:btn-sm btn-primary gap-1 shadow-sm">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" viewBox="0 0 20 20" fill="currentColor">
+                                <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z" clip-rule="evenodd" />
+                            </svg>
+                            Load &amp; Run
+                        </button>
+                    </div>
+                </div>
 
-        <!-- Mini Practice Exercise -->
-        <section class="rounded-lg border border-base-300 bg-base-200/40 p-3.5 space-y-2" x-data="{ showHint: false }">
-            <div class="flex items-center justify-between gap-2">
-                <h3 class="text-xs font-semibold uppercase tracking-wider text-base-content/70">
-                    Try It Yourself
-                </h3>
-                <button type="button"
-                        @click="showHint = !showHint"
-                        class="btn btn-ghost btn-xs text-primary">
-                    <span x-text="showHint ? 'Hide Hint' : 'Show Hint'">Show Hint</span>
+                <pre class="rounded-xl bg-base-200/85 border border-base-300 p-3.5 text-xs font-mono overflow-x-auto leading-relaxed py-thin-scroll"><code>{{ lesson.code }}</code></pre>
+            </section>
+
+            <!-- Quick CTA into Practice Questions -->
+            <div class="rounded-xl bg-primary/10 border border-primary/25 px-3.5 py-2.5 flex items-center justify-between gap-3">
+                <span class="text-xs font-medium">Ready to test yourself on {{ lesson.questions|length }} coding questions?</span>
+                <button type="button" @click="panelTab = 'practice'" class="btn btn-xs btn-primary shrink-0">
+                    Start Practice &rarr;
                 </button>
             </div>
-            <p class="text-sm">{{ lesson.exercise }}</p>
-            <div x-show="showHint" x-cloak class="rounded bg-base-100 border border-base-300 px-3 py-2 text-xs font-mono text-base-content/80">
-                {{ lesson.hint }}
-            </div>
-        </section>
+        </div>
 
-        <!-- Previous / Next Lesson Controls -->
-        <div class="flex items-center justify-between gap-3 pt-2 border-t border-base-300">
+        <!-- TAB 2: MULTIPLE INTERACTIVE PRACTICE QUESTIONS -->
+        <div x-show="panelTab === 'practice'" x-cloak class="space-y-3.5">
+            <!-- Question Selector Pills -->
+            <div class="flex flex-wrap items-center gap-1.5" role="tablist" aria-label="Practice questions for Level {{ lesson.number }}">
+                {% for q in lesson.questions %}
+                    <button type="button"
+                            @click="activeQ = {{ forloop.counter0 }}"
+                            data-question-tab="{{ q.id }}"
+                            :class="activeQ === {{ forloop.counter0 }} ? 'btn-primary shadow-sm' : 'btn-ghost border border-base-300'"
+                            class="btn btn-xs sm:btn-sm gap-1.5">
+                        <span class="font-mono">Q{{ forloop.counter }}</span>
+                        <span class="hidden sm:inline truncate max-w-[110px]">{{ q.title }}</span>
+                        <span data-question-check="{{ q.id }}" class="hidden text-success font-bold">&#10003;</span>
+                    </button>
+                {% endfor %}
+            </div>
+
+            <!-- Question Cards -->
+            {% for q in lesson.questions %}
+                <section x-show="activeQ === {{ forloop.counter0 }}"
+                         x-data="{ showHint: false, showSolution: false }"
+                         class="rounded-xl border border-base-300 bg-base-200/40 p-4 space-y-3">
+                    <div class="flex flex-wrap items-start justify-between gap-2">
+                        <div>
+                            <div class="flex flex-wrap items-center gap-1.5">
+                                <span class="badge badge-primary badge-xs font-mono">Question {{ forloop.counter }} / {{ lesson.questions|length }}</span>
+                                <span class="badge badge-outline badge-xs">{{ q.difficulty }}</span>
+                                <span data-question-status="{{ q.id }}" class="badge badge-ghost badge-xs">Unsolved</span>
+                            </div>
+                            <h3 class="text-base font-bold mt-1">{{ q.title }}</h3>
+                        </div>
+
+                        <button type="button"
+                                onclick="window.PyPathCompiler && window.PyPathCompiler.toggleQuestionSolved('{{ q.id }}', '{{ lesson.slug }}')"
+                                data-question-toggle-btn="{{ q.id }}"
+                                class="btn btn-xs btn-outline">
+                            Mark Solved
+                        </button>
+                    </div>
+
+                    <p class="text-sm text-base-content/90 leading-relaxed">{{ q.prompt }}</p>
+
+                    {% if q.expected_example %}
+                        <div class="rounded-lg bg-base-100 border border-base-300/80 p-2.5">
+                            <div class="text-[10px] font-semibold uppercase tracking-wider text-base-content/55 mb-1">Example Output</div>
+                            <pre class="text-xs font-mono text-base-content/85 whitespace-pre-wrap">{{ q.expected_example }}</pre>
+                        </div>
+                    {% endif %}
+
+                    <!-- Action Controls -->
+                    <div class="flex flex-wrap items-center gap-2 pt-1">
+                        <button type="button"
+                                onclick="window.PyPathCompiler && window.PyPathCompiler.loadQuestionStarter('{{ q.id }}')"
+                                class="btn btn-xs sm:btn-sm btn-outline">
+                            Load Starter
+                        </button>
+                        <button type="button"
+                                onclick="window.PyPathCompiler && window.PyPathCompiler.verifyQuestion('{{ q.id }}', '{{ lesson.slug }}')"
+                                class="btn btn-xs sm:btn-sm btn-primary gap-1.5 shadow-sm">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" viewBox="0 0 20 20" fill="currentColor">
+                                <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd" />
+                            </svg>
+                            Check Answer
+                        </button>
+                        <button type="button"
+                                @click="showHint = !showHint"
+                                class="btn btn-xs sm:btn-sm btn-ghost text-primary">
+                            <span x-text="showHint ? 'Hide Hint' : 'Hint'">Hint</span>
+                        </button>
+                        <button type="button"
+                                @click="showSolution = !showSolution"
+                                class="btn btn-xs sm:btn-sm btn-ghost">
+                            <span x-text="showSolution ? 'Hide Solution' : 'Solution'">Solution</span>
+                        </button>
+                    </div>
+
+                    <!-- Live Check Feedback Banner -->
+                    <div id="question-feedback-{{ q.id }}" class="hidden rounded-lg px-3 py-2 text-xs font-medium"></div>
+
+                    <!-- Collapsible Hint -->
+                    <div x-show="showHint" x-cloak class="rounded-lg bg-info/10 border border-info/25 px-3 py-2 text-xs text-base-content/85">
+                        <strong>Hint:</strong> {{ q.hint }}
+                    </div>
+
+                    <!-- Collapsible Reference Solution -->
+                    <div x-show="showSolution" x-cloak class="rounded-lg bg-base-100 border border-base-300 p-3 space-y-2">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-[11px] font-semibold uppercase tracking-wider text-base-content/60">Reference Solution</span>
+                            <button type="button"
+                                    onclick="window.PyPathCompiler && window.PyPathCompiler.loadQuestionSolution('{{ q.id }}')"
+                                    class="btn btn-xs btn-ghost border border-base-300">
+                                Load in Editor
+                            </button>
+                        </div>
+                        <pre class="text-xs font-mono overflow-x-auto leading-relaxed"><code>{{ q.solution_code }}</code></pre>
+                    </div>
+                </section>
+            {% endfor %}
+        </div>
+
+        <!-- Previous / Next Level Controls -->
+        <div class="py-stagger py-stagger-7 flex items-center justify-between gap-3 pt-2 border-t border-base-300">
             {% if prev_lesson %}
-                <a href="{% url 'core:dashboard' %}?lesson={{ prev_lesson.slug }}"
+                <a href="{% url 'core:lesson_detail' prev_lesson.slug %}"
                    hx-get="{% url 'core:lesson_detail' prev_lesson.slug %}"
                    hx-target="#lesson-panel"
                    hx-swap="innerHTML"
-                   hx-push-url="{% url 'core:dashboard' %}?lesson={{ prev_lesson.slug }}"
-                   class="btn btn-sm btn-ghost border border-base-300 gap-1">
-                    &larr; {{ prev_lesson.short_title }}
+                   hx-push-url="{% url 'core:lesson_detail' prev_lesson.slug %}"
+                   class="btn btn-sm btn-ghost border border-base-300 gap-1 transition-transform hover:-translate-x-0.5">
+                    &larr; Level {{ prev_lesson.number }}: {{ prev_lesson.short_title }}
                 </a>
             {% else %}
-                <span></span>
+                <a href="{% url 'core:home' %}" class="btn btn-sm btn-ghost border border-base-300">&larr; Course Home</a>
             {% endif %}
 
             {% if next_lesson %}
-                <a href="{% url 'core:dashboard' %}?lesson={{ next_lesson.slug }}"
+                <a href="{% url 'core:lesson_detail' next_lesson.slug %}"
                    hx-get="{% url 'core:lesson_detail' next_lesson.slug %}"
                    hx-target="#lesson-panel"
                    hx-swap="innerHTML"
-                   hx-push-url="{% url 'core:dashboard' %}?lesson={{ next_lesson.slug }}"
-                   class="btn btn-sm btn-primary btn-outline gap-1">
-                    Next: {{ next_lesson.short_title }} &rarr;
+                   hx-push-url="{% url 'core:lesson_detail' next_lesson.slug %}"
+                   class="btn btn-sm btn-primary btn-outline gap-1 transition-transform hover:translate-x-0.5">
+                    Next: Level {{ next_lesson.number }} &rarr;
                 </a>
             {% else %}
-                <span class="badge badge-success badge-outline py-3 px-3 text-xs font-medium">
-                    All basic topics reached!
-                </span>
+                <a href="{% url 'core:progress' %}" class="btn btn-sm btn-success gap-1">
+                    View Course Badges &rarr;
+                </a>
             {% endif %}
         </div>
     </div>
 </article>
 
-<!-- Safe JSON payload read by compiler.js -->
+<!-- Safe JSON payload read by compiler.js & graphs.js -->
 {{ lesson_payload|json_script:"lesson-payload-data" }}

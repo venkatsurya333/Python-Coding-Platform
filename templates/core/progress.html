@@ -1,0 +1,136 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Level Batches, Course Completion &amp; Graphs — PyPath{% endblock %}
+
+{% block content %}
+<div id="pypath-analytics-section" class="space-y-6">
+
+    <!-- Course Completion Hero Card -->
+    <section id="course-completion-card" class="card bg-base-100/95 backdrop-blur border border-base-300 py-surface-card">
+        <div class="card-body p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div class="space-y-1.5">
+                <div class="flex flex-wrap items-center gap-2">
+                    <span id="course-completion-badge" class="badge badge-primary badge-sm font-medium">8-Level Journey</span>
+                    <span id="analytics-summary-pill" class="badge badge-primary badge-outline font-mono text-xs">
+                        0% Mastery • 0 Runs
+                    </span>
+                </div>
+                <h1 id="course-completion-title" class="text-2xl sm:text-3xl font-bold tracking-tight">Level Batches &amp; Learning Graphs</h1>
+                <p id="course-completion-subtitle" class="text-sm text-base-content/75">
+                    Earn all 8 Level Batches (Fundamentals through DSA) to complete the Python course, and inspect your real-time execution graphs below.
+                </p>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2 shrink-0">
+                <a href="{% url 'core:topics' %}" class="btn btn-sm btn-outline">Browse 8 Levels</a>
+                <button type="button"
+                        onclick="window.PyPathGraphs && window.PyPathGraphs.clearTelemetry()"
+                        class="btn btn-sm btn-ghost border border-base-300"
+                        title="Reset saved run telemetry history">
+                    Reset Run History
+                </button>
+            </div>
+        </div>
+    </section>
+
+    <!-- 8 Level Batches Grid -->
+    <section class="card bg-base-100/95 backdrop-blur border border-base-300 py-surface-card">
+        <div class="card-body p-4 sm:p-5 gap-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                    <h2 class="font-semibold text-base sm:text-lg">Level Batches (1–8)</h2>
+                    <p class="text-xs text-base-content/65">Each completed level awards its Batch Badge. Complete all 8 levels to graduate.</p>
+                </div>
+                <span id="batches-earned-counter" class="badge badge-primary font-mono text-xs">0 / 8 Earned</span>
+            </div>
+            <div id="level-badges-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3"></div>
+        </div>
+    </section>
+
+    <!-- Live Analytics Graphs Grid -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <div class="lg:col-span-5 card bg-base-100/95 backdrop-blur border border-base-300 py-surface-card">
+            <div class="card-body p-4 sm:p-5 gap-3">
+                <div class="flex items-center justify-between gap-2">
+                    <div>
+                        <h2 class="font-semibold text-sm sm:text-base">Curriculum Journey &amp; Effort Curve</h2>
+                        <p class="text-xs text-base-content/60">Click any node on the graph to open that level</p>
+                    </div>
+                    <div id="analytics-mastery-ring" class="shrink-0"></div>
+                </div>
+                <div id="analytics-curriculum-chart" class="w-full min-h-[190px]"></div>
+            </div>
+        </div>
+
+        <div class="lg:col-span-4 card bg-base-100/95 backdrop-blur border border-base-300 py-surface-card">
+            <div class="card-body p-4 sm:p-5 gap-3">
+                <div class="flex items-center justify-between gap-2">
+                    <div>
+                        <h2 class="font-semibold text-sm sm:text-base">Execution Runtime Graph (ms)</h2>
+                        <p class="text-xs text-base-content/60">Live timing across recent Python runs</p>
+                    </div>
+                    <span id="analytics-avg-speed-badge" class="badge badge-ghost badge-sm font-mono">-- ms avg</span>
+                </div>
+                <div id="analytics-runtime-chart" class="w-full min-h-[190px]"></div>
+            </div>
+        </div>
+
+        <div class="lg:col-span-3 card bg-base-100/95 backdrop-blur border border-base-300 py-surface-card">
+            <div class="card-body p-4 sm:p-5 gap-3">
+                <div>
+                    <h2 class="font-semibold text-sm sm:text-base">Level Activity &amp; Code Pulse</h2>
+                    <p class="text-xs text-base-content/60">Most practiced levels &amp; metrics</p>
+                </div>
+                <div id="analytics-activity-chart" class="w-full min-h-[190px]"></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Practice Achievement Badges & Level Checklist -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <div class="lg:col-span-5 card bg-base-100/95 backdrop-blur border border-base-300 py-surface-card">
+            <div class="card-body p-4 sm:p-5 gap-3">
+                <div>
+                    <h2 class="font-semibold text-base">Practice Milestones</h2>
+                    <p class="text-xs text-base-content/65">Unlocked automatically as you solve questions and run code</p>
+                </div>
+                <div id="progress-badges-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+            </div>
+        </div>
+
+        <div class="lg:col-span-7 card bg-base-100/95 backdrop-blur border border-base-300 py-surface-card">
+            <div class="card-body p-4 sm:p-5 gap-3">
+                <div class="flex items-center justify-between gap-2">
+                    <div>
+                        <h2 class="font-semibold text-base">8-Level Checklist</h2>
+                        <p class="text-xs text-base-content/65">Click any level to jump straight into its concepts and questions</p>
+                    </div>
+                    <a href="{% url 'core:learn' %}" class="btn btn-xs btn-primary btn-outline">Continue Learning &rarr;</a>
+                </div>
+                <div id="progress-lessons-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    {% for item in curriculum_meta %}
+                        <a href="{% url 'core:lesson_detail' item.slug %}"
+                           data-lesson-link="{{ item.slug }}"
+                           class="flex items-center justify-between gap-2 rounded-xl border border-base-300/80 bg-base-200/40 hover:border-primary/50 hover:bg-base-200/75 px-3 py-2.5 transition-all">
+                            <div class="min-w-0">
+                                <div class="text-xs font-semibold truncate">
+                                    <span class="font-mono opacity-65 mr-1">L{{ item.number }}</span>{{ item.short_title }}
+                                </div>
+                                <div class="text-[11px] text-base-content/60">{{ item.level_label }} • {{ item.question_count }} Qs</div>
+                            </div>
+                            <span data-progress-status="{{ item.slug }}" class="badge badge-ghost badge-xs shrink-0">To Do</span>
+                        </a>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </section>
+
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+    <script src="{% static 'js/graphs.js' %}"></script>
+    <script src="{% static 'js/compiler.js' %}"></script>
+{% endblock %}

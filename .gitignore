@@ -16,6 +16,10 @@ db.sqlite3
 staticfiles/
 media/
 
+# Static Cloudflare export artifacts
+dist/
+pypath-static.zip
+
 # VS Code / OS junk
 .vscode/
 .DS_Store

@@ -1,0 +1,219 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Q{{ question_index }}: {{ question.title }} — {{ topic.title }} — PyPath{% endblock %}
+
+{% block extra_head %}
+    <!-- CodeMirror 5 Editor + Python Mode + Addons + Light/Dark Themes -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/theme/eclipse.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/theme/dracula.min.css">
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/python/python.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/closebrackets.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/matchbrackets.min.js"></script>
+{% endblock %}
+
+{% block content %}
+<div id="pypath-workspace"
+     data-worker-url="{% static 'js/pyodide-worker.js' %}"
+     data-page-mode="question"
+     x-data="{ mobileTab: 'context', contextTab: 'problem' }"
+     @pypath:show-compiler.window="mobileTab = 'compiler'"
+     @pypath:switch-context-tab.window="contextTab = $event.detail.tab"
+     class="space-y-3">
+
+    <!-- Top Breadcrumb & Question Stepper -->
+    <div class="rounded-2xl bg-base-100/95 backdrop-blur border border-base-300 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 py-surface-card">
+        <div class="flex flex-wrap items-center gap-2 min-w-0">
+            <a href="{% url 'core:topic_detail' topic.slug %}" class="btn btn-xs sm:btn-sm btn-ghost border border-base-300 gap-1 shrink-0">
+                &larr; Topics
+            </a>
+            <div class="text-xs sm:text-sm truncate">
+                <span class="font-semibold text-primary">Level {{ level.number }}</span>
+                <span class="text-base-content/50 mx-1">&rsaquo;</span>
+                <span class="font-medium">{{ topic.title }}</span>
+            </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-1.5">
+            {% for sibling in topic.questions %}
+                <a href="{% url 'core:question_workspace' sibling.id %}"
+                   class="btn btn-xs gap-1 {% if sibling.id == question.id %}btn-primary{% else %}btn-ghost border border-base-300{% endif %}">
+                    <span class="font-mono">Q{{ forloop.counter }}</span>
+                    <span data-question-check="{{ sibling.id }}" class="hidden text-success font-bold">&#10003;</span>
+                </a>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- Mobile Tab Switcher -->
+    <div class="lg:hidden">
+        <div role="tablist" class="tabs tabs-boxed bg-base-100 border border-base-300 p-1">
+            <button type="button" role="tab" class="tab flex-1 font-medium"
+                    :class="mobileTab === 'context' ? 'tab-active bg-primary text-primary-content rounded-md' : ''"
+                    @click="mobileTab = 'context'">Question Context</button>
+            <button type="button" role="tab" class="tab flex-1 font-medium"
+                    :class="mobileTab === 'compiler' ? 'tab-active bg-primary text-primary-content rounded-md' : ''"
+                    @click="mobileTab = 'compiler'; window.PyPathCompiler && window.PyPathCompiler.refreshEditor()">Code &amp; Terminal</button>
+        </div>
+    </div>
+
+    <!-- Sketch Bottom-Right Layout: Left = Question Context | Right = Code + Slide-Up Terminal -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+        <!-- Left Pane: Question Context -->
+        <section class="lg:col-span-5" :class="mobileTab === 'context' ? 'block' : 'hidden lg:block'">
+            <div class="card bg-base-100/95 backdrop-blur border border-base-300 py-surface-card">
+                <div class="card-body p-4 sm:p-5 gap-4">
+
+                    <div class="border-b border-base-300 pb-3.5 space-y-1.5">
+                        <div class="flex flex-wrap items-center gap-1.5">
+                            <span class="badge badge-primary badge-sm font-mono">Question {{ question_index }} / {{ topic_question_count }}</span>
+                            <span class="badge badge-outline badge-sm">{{ question.difficulty }}</span>
+                            <span data-question-status="{{ question.id }}" class="badge badge-ghost badge-sm">Unsolved</span>
+                        </div>
+                        <h1 class="text-xl font-bold tracking-tight">{{ question.title }}</h1>
+                    </div>
+
+                    <!-- Context Switcher Tabs -->
+                    <div role="tablist" class="tabs tabs-boxed bg-base-200/80 border border-base-300/80 p-1">
+                        <button type="button" role="tab" @click="contextTab = 'problem'"
+                                :class="contextTab === 'problem' ? 'tab-active bg-primary text-primary-content rounded-md font-semibold' : ''"
+                                class="tab flex-1 text-xs">Problem</button>
+                        <button type="button" role="tab" @click="contextTab = 'cases'"
+                                :class="contextTab === 'cases' ? 'tab-active bg-primary text-primary-content rounded-md font-semibold' : ''"
+                                class="tab flex-1 text-xs gap-1">
+                            Test Cases
+                            <span id="submit-cases-badge" class="badge badge-xs font-mono"
+                                  :class="contextTab === 'cases' ? 'bg-primary-content/20 text-primary-content border-none' : 'badge-ghost'">{{ question.test_cases|length }}</span>
+                        </button>
+                        <button type="button" role="tab" @click="contextTab = 'visual'"
+                                :class="contextTab === 'visual' ? 'tab-active bg-primary text-primary-content rounded-md font-semibold' : ''"
+                                class="tab flex-1 text-xs">Topic &amp; Visual</button>
+                    </div>
+
+                    <!-- Context Tab 1: Problem & Hints -->
+                    <div x-show="contextTab === 'problem'" x-data="{ showHint: false, showSolution: false }" class="space-y-3.5">
+                        <p class="text-sm leading-relaxed">{{ question.prompt }}</p>
+
+                        {% if question.sample_stdin %}
+                            <div class="rounded-xl bg-base-200/70 border border-base-300 p-3">
+                                <div class="text-[10px] font-semibold uppercase tracking-wider text-base-content/60 mb-1">Sample Input (stdin)</div>
+                                <pre class="text-xs font-mono whitespace-pre-wrap">{{ question.sample_stdin }}</pre>
+                            </div>
+                        {% endif %}
+
+                        <div class="rounded-xl bg-base-200/70 border border-base-300 p-3">
+                            <div class="text-[10px] font-semibold uppercase tracking-wider text-base-content/60 mb-1">Required Sample Output</div>
+                            <pre class="text-xs font-mono text-primary whitespace-pre-wrap">{{ question.required_output }}</pre>
+                        </div>
+
+                        <!-- Live Submit Result Banner -->
+                        <div id="question-submit-banner" class="hidden rounded-xl px-3.5 py-2.5 text-xs font-medium"></div>
+
+                        <div class="flex flex-wrap items-center gap-2 pt-1">
+                            <button type="button" @click="showHint = !showHint" class="btn btn-xs btn-ghost text-primary border border-base-300">
+                                <span x-text="showHint ? 'Hide Hint' : 'Show Hint'">Show Hint</span>
+                            </button>
+                            <button type="button" @click="showSolution = !showSolution" class="btn btn-xs btn-ghost border border-base-300">
+                                <span x-text="showSolution ? 'Hide Solution' : 'Reference Solution'">Reference Solution</span>
+                            </button>
+                        </div>
+
+                        <div x-show="showHint" x-cloak class="rounded-xl bg-info/10 border border-info/25 px-3.5 py-2.5 text-xs">
+                            <strong>Hint:</strong> {{ question.hint }}
+                        </div>
+
+                        <div x-show="showSolution" x-cloak class="rounded-xl bg-base-200 border border-base-300 p-3 space-y-2">
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="text-[11px] font-semibold uppercase tracking-wider text-base-content/60">Reference Solution</span>
+                                <button type="button"
+                                        onclick="window.PyPathCompiler && window.PyPathCompiler.loadCurrentQuestionSolution()"
+                                        class="btn btn-xs btn-ghost border border-base-300">Load in Editor</button>
+                            </div>
+                            <pre class="text-xs font-mono overflow-x-auto leading-relaxed"><code>{{ question.solution_code }}</code></pre>
+                        </div>
+                    </div>
+
+                    <!-- Context Tab 2: All Test Cases (Updated live when Submit pressed) -->
+                    <div x-show="contextTab === 'cases'" x-cloak class="space-y-2.5">
+                        <p class="text-xs text-base-content/70">
+                            Press <strong>Submit</strong> to evaluate your solution against every test case below. All test cases must pass to mark this question solved.
+                        </p>
+                        <div id="test-cases-list" class="space-y-2">
+                            {% for tc in question.test_cases %}
+                                <div id="test-case-card-{{ forloop.counter0 }}"
+                                     class="rounded-xl border border-base-300 bg-base-200/45 p-3 space-y-1.5 transition-colors">
+                                    <div class="flex items-center justify-between gap-2">
+                                        <span class="text-xs font-semibold">Case {{ forloop.counter }}: {{ tc.label }}</span>
+                                        <span id="test-case-badge-{{ forloop.counter0 }}" class="badge badge-ghost badge-xs">Pending</span>
+                                    </div>
+                                    {% if tc.stdin %}
+                                        <div class="text-[11px] font-mono text-base-content/70">Input: <span class="text-base-content">{{ tc.stdin|linebreaksbr }}</span></div>
+                                    {% endif %}
+                                    <div class="text-[11px] font-mono text-base-content/70">Expected: <span class="text-primary">{{ tc.expected_output }}</span></div>
+                                    <div id="test-case-msg-{{ forloop.counter0 }}" class="hidden text-[11px] font-medium pt-0.5"></div>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+
+                    <!-- Context Tab 3: Topic Notes & Interactive Concept Visual -->
+                    <div x-show="contextTab === 'visual'" x-cloak class="space-y-3">
+                        <ul class="space-y-1.5 text-xs">
+                            {% for pt in topic.concepts %}
+                                <li class="flex items-start gap-2 rounded-lg bg-base-200/50 p-2">
+                                    <span class="font-mono font-bold text-primary">{{ forloop.counter }}.</span>
+                                    <span>{{ pt }}</span>
+                                </li>
+                            {% endfor %}
+                        </ul>
+                        <div class="rounded-xl border border-base-300 bg-base-200/40 p-3 space-y-2">
+                            <div class="flex items-center justify-between">
+                                <span class="text-[11px] font-semibold uppercase tracking-wider text-base-content/65">Interactive Visual</span>
+                                <span id="concept-graph-mode-badge" class="badge badge-ghost badge-xs font-mono">Model</span>
+                            </div>
+                            <div id="lesson-concept-graph-body" data-slug="{{ level.slug }}"></div>
+                        </div>
+                        <div class="rounded-lg bg-info/10 border border-info/25 px-3 py-2 text-xs">
+                            <strong>Tip:</strong> {{ level.tip }}
+                        </div>
+                    </div>
+
+                    <!-- Prev / Next Question Footer -->
+                    <div class="flex items-center justify-between gap-2 pt-3 border-t border-base-300">
+                        {% if prev_question %}
+                            <a href="{% url 'core:question_workspace' prev_question.id %}" class="btn btn-xs sm:btn-sm btn-ghost border border-base-300">&larr; Previous</a>
+                        {% else %}
+                            <a href="{% url 'core:topic_detail' topic.slug %}" class="btn btn-xs sm:btn-sm btn-ghost border border-base-300">&larr; All Topic Questions</a>
+                        {% endif %}
+
+                        {% if next_question %}
+                            <a href="{% url 'core:question_workspace' next_question.id %}" class="btn btn-xs sm:btn-sm btn-primary btn-outline">Next Question &rarr;</a>
+                        {% else %}
+                            <a href="{% url 'core:topic_detail' topic.slug %}" class="btn btn-xs sm:btn-sm btn-success btn-outline">Back to Topic &rarr;</a>
+                        {% endif %}
+                    </div>
+
+                </div>
+            </div>
+        </section>
+
+        <!-- Right Pane: Code Editor (Run + Submit) + Slide-Up Terminal -->
+        <section class="lg:col-span-7 lg:sticky lg:top-[4.5rem]"
+                 :class="mobileTab === 'compiler' ? 'block' : 'hidden lg:block'">
+            {% include "components/compiler_widget.html" with compiler_mode="question" %}
+        </section>
+
+    </div>
+</div>
+
+{{ question_payload|json_script:"question-payload-data" }}
+{% endblock %}
+
+{% block extra_scripts %}
+    <script src="{% static 'js/graphs.js' %}"></script>
+    <script src="{% static 'js/compiler.js' %}"></script>
+{% endblock %}

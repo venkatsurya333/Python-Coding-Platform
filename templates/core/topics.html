@@ -1,0 +1,151 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}8-Level Curriculum &amp; Topics — PyPath{% endblock %}
+
+{% block content %}
+<div id="topics-directory"
+     x-data="{
+         selectedTrack: 'all',
+         selectedStatus: 'all',
+         searchQuery: '',
+         completedSlugs: [],
+         solvedQuestions: [],
+         init() {
+             try {
+                 const raw = localStorage.getItem('pypath_completed_lessons_v1');
+                 const parsed = raw ? JSON.parse(raw) : [];
+                 this.completedSlugs = Array.isArray(parsed) ? parsed : [];
+             } catch { this.completedSlugs = []; }
+             try {
+                 const qs = JSON.parse(localStorage.getItem('pypath_solved_questions_v1') || '[]');
+                 this.solvedQuestions = Array.isArray(qs) ? qs : [];
+             } catch { this.solvedQuestions = []; }
+         },
+         isDone(slug) {
+             return this.completedSlugs.includes(slug);
+         },
+         solvedCountFor(ids) {
+             return ids.filter((id) => this.solvedQuestions.includes(id)).length;
+         },
+         matches(track, slug, text) {
+             if (this.selectedTrack !== 'all' && track !== this.selectedTrack) return false;
+             if (this.selectedStatus === 'done' && !this.isDone(slug)) return false;
+             if (this.selectedStatus === 'todo' && this.isDone(slug)) return false;
+             if (this.searchQuery.trim()) {
+                 return text.toLowerCase().includes(this.searchQuery.trim().toLowerCase());
+             }
+             return true;
+         }
+     }"
+     class="space-y-6">
+
+    <!-- Header -->
+    <section class="card bg-base-100/95 backdrop-blur border border-base-300 py-surface-card">
+        <div class="card-body p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+            <div class="space-y-1.5 max-w-2xl">
+                <div class="flex flex-wrap items-center gap-2">
+                    <span class="badge badge-primary badge-sm font-medium">8-Level Directory</span>
+                    <span class="badge badge-ghost badge-sm font-mono">{{ total_lessons }} Levels • {{ total_topics }} Topics • {{ total_questions }} Questions</span>
+                </div>
+                <h1 class="text-2xl sm:text-3xl font-bold tracking-tight">Choose Your Python Level &amp; Topics</h1>
+                <p class="text-sm text-base-content/75">
+                    Click any topic badge below to jump directly to its practice questions, or open the interactive Level dropdown selector in Learn.
+                </p>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+                <div class="rounded-xl bg-base-200/80 border border-base-300 px-3.5 py-2 text-xs">
+                    <div class="text-base-content/60">Questions Solved</div>
+                    <div class="font-bold text-sm font-mono text-primary">
+                        <span x-text="solvedQuestions.length">0</span> / {{ total_questions }}
+                    </div>
+                </div>
+                <a href="{% url 'core:learn' %}" class="btn btn-sm btn-primary">Open Topics Hub &rarr;</a>
+            </div>
+        </div>
+    </section>
+
+    <!-- Filters -->
+    <section class="card bg-base-100/95 backdrop-blur border border-base-300 p-4 space-y-3">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+            <div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter by learning track">
+                <span class="text-xs font-semibold uppercase tracking-wider text-base-content/60 mr-1">Track:</span>
+                <button type="button" @click="selectedTrack = 'all'" class="btn btn-xs sm:btn-sm rounded-lg"
+                        :class="selectedTrack === 'all' ? 'btn-primary' : 'btn-ghost border border-base-300'">All Levels</button>
+                <button type="button" @click="selectedTrack = 'foundations'" class="btn btn-xs sm:btn-sm rounded-lg"
+                        :class="selectedTrack === 'foundations' ? 'btn-primary' : 'btn-ghost border border-base-300'">Beginner (L1–L2)</button>
+                <button type="button" @click="selectedTrack = 'core'" class="btn btn-xs sm:btn-sm rounded-lg"
+                        :class="selectedTrack === 'core' ? 'btn-primary' : 'btn-ghost border border-base-300'">Core Python (L3–L5)</button>
+                <button type="button" @click="selectedTrack = 'mastery'" class="btn btn-xs sm:btn-sm rounded-lg"
+                        :class="selectedTrack === 'mastery' ? 'btn-primary' : 'btn-ghost border border-base-300'">Intermediate to DSA (L6–L8)</button>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+                <div class="join border border-base-300 rounded-lg">
+                    <button type="button" @click="selectedStatus = 'all'" class="btn btn-xs join-item" :class="selectedStatus === 'all' ? 'btn-primary' : 'btn-ghost'">All</button>
+                    <button type="button" @click="selectedStatus = 'todo'" class="btn btn-xs join-item" :class="selectedStatus === 'todo' ? 'btn-primary' : 'btn-ghost'">To Do</button>
+                    <button type="button" @click="selectedStatus = 'done'" class="btn btn-xs join-item" :class="selectedStatus === 'done' ? 'btn-primary' : 'btn-ghost'">Earned</button>
+                </div>
+
+                <input type="search"
+                       x-model="searchQuery"
+                       placeholder="Search topics (e.g. loops, OOP, DP)..."
+                       aria-label="Search Python topics"
+                       class="input input-sm input-bordered w-full sm:w-64" />
+            </div>
+        </div>
+    </section>
+
+    <!-- Levels & Topics Cards -->
+    <section class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        {% for item in curriculum_meta %}
+            <article x-show="matches('{{ item.track }}', '{{ item.slug }}', '{{ item.title|escapejs }} {{ item.summary|escapejs }} {% for t in item.topics %}{{ t.title|escapejs }} {% endfor %}')"
+                     class="card bg-base-100/95 backdrop-blur border border-base-300 py-surface-card flex flex-col justify-between">
+                <div class="card-body p-4 sm:p-5 gap-3">
+                    <div class="flex items-start justify-between gap-2">
+                        <div class="flex flex-wrap items-center gap-1.5">
+                            <span class="badge badge-primary badge-sm font-mono">Level {{ item.number }}</span>
+                            <span class="badge badge-secondary badge-outline badge-sm">{{ item.level_label }}</span>
+                            <span class="badge badge-ghost badge-sm font-mono">{{ item.badge_name }}</span>
+                        </div>
+                        <span :class="isDone('{{ item.slug }}') ? 'badge-success' : 'badge-ghost'"
+                              class="badge badge-xs font-mono shrink-0"
+                              x-text="isDone('{{ item.slug }}') ? 'Batch Earned' : (solvedCountFor({{ item.question_ids }}) + '/{{ item.question_count }} Qs')">
+                            0/{{ item.question_count }} Qs
+                        </span>
+                    </div>
+
+                    <div>
+                        <h2 class="text-base sm:text-lg font-bold tracking-tight">{{ item.title }}</h2>
+                        <p class="text-xs sm:text-sm text-base-content/75 mt-1 leading-relaxed">{{ item.summary }}</p>
+                    </div>
+
+                    <!-- Clickable Topics inside this Level -->
+                    <div class="flex flex-wrap gap-1.5">
+                        {% for t in item.topics %}
+                            <a href="{% url 'core:topic_detail' t.slug %}"
+                               class="badge badge-ghost hover:badge-primary border border-base-300/80 badge-xs py-2.5 transition-colors">
+                                {{ t.title }}
+                            </a>
+                        {% endfor %}
+                    </div>
+
+                    <div class="pt-3 mt-auto border-t border-base-300/80 flex items-center justify-between gap-2">
+                        <span class="text-xs font-mono text-base-content/60">{{ item.topic_count }} topics • {{ item.question_count }} questions</span>
+                        <a href="{% url 'core:lesson_detail' item.slug %}"
+                           class="btn btn-xs sm:btn-sm btn-primary gap-1">
+                            Open Level {{ item.number }} &rarr;
+                        </a>
+                    </div>
+                </div>
+            </article>
+        {% endfor %}
+    </section>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+    <script src="{% static 'js/graphs.js' %}"></script>
+    <script src="{% static 'js/compiler.js' %}"></script>
+{% endblock %}

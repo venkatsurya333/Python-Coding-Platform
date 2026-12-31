@@ -1,0 +1,278 @@
+<div id="compiler-card"
+     x-data="{ outputTab: 'terminal', terminalOpen: false, showHelp: false }"
+     @pypath:terminal-open.window="terminalOpen = true"
+     @pypath:terminal-close.window="terminalOpen = false"
+     @pypath:terminal-toggle.window="terminalOpen = !terminalOpen"
+     @pypath:switch-output-tab.window="outputTab = $event.detail.tab; terminalOpen = true"
+     class="card bg-base-100/95 backdrop-blur border border-base-300 py-surface-card py-compiler-card overflow-hidden">
+
+    <!-- Compiler Toolbar -->
+    <div class="px-3.5 sm:px-4 py-2.5 border-b border-base-300 bg-base-100 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5">
+            <span class="font-semibold text-sm sm:text-base">
+                {% if compiler_mode == 'question' %}Python Code{% else %}Online Python Compiler{% endif %}
+            </span>
+            <span id="pyodide-status-badge" class="badge badge-warning badge-outline badge-sm gap-1.5 font-medium transition-colors">
+                <span id="pyodide-status-dot" class="w-2 h-2 rounded-full bg-warning animate-pulse"></span>
+                <span id="pyodide-status-text">Loading Python...</span>
+            </span>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-1.5">
+            <!-- Font size & Copy controls -->
+            <div class="join border border-base-300 rounded-lg hidden sm:inline-flex">
+                <button type="button"
+                        onclick="window.PyPathCompiler && window.PyPathCompiler.adjustFontSize(-1)"
+                        class="btn btn-ghost btn-xs join-item px-2"
+                        title="Decrease editor font size"
+                        aria-label="Decrease editor font size">A-</button>
+                <button type="button"
+                        onclick="window.PyPathCompiler && window.PyPathCompiler.adjustFontSize(1)"
+                        class="btn btn-ghost btn-xs join-item px-2"
+                        title="Increase editor font size"
+                        aria-label="Increase editor font size">A+</button>
+            </div>
+
+            <button type="button"
+                    onclick="window.PyPathCompiler && window.PyPathCompiler.copyEditorCode(this)"
+                    class="btn btn-ghost btn-sm border border-base-300 hidden sm:inline-flex"
+                    title="Copy code from editor">
+                Copy
+            </button>
+
+            <button type="button"
+                    @click="showHelp = !showHelp"
+                    class="btn btn-ghost btn-sm btn-square border border-base-300"
+                    :class="showHelp ? 'btn-active border-primary text-primary' : ''"
+                    title="Student Quick Tips & Shortcuts"
+                    aria-label="Toggle student quick tips">
+                ?
+            </button>
+
+            {% if compiler_mode == 'question' %}
+                <button type="button"
+                        onclick="window.PyPathCompiler && window.PyPathCompiler.resetQuestionStarter()"
+                        class="btn btn-ghost btn-sm border border-base-300"
+                        title="Reset editor back to starter code">
+                    Reset
+                </button>
+            {% endif %}
+
+            <!-- RUN BUTTON (checks required sample output in Terminal) -->
+            <button type="button"
+                    id="btn-run-code"
+                    onclick="window.PyPathCompiler && window.PyPathCompiler.runCode()"
+                    class="btn btn-sm gap-1.5 shadow-sm transition-transform active:scale-95 {% if compiler_mode == 'question' %}btn-outline btn-primary{% else %}btn-primary{% endif %}"
+                    title="Run code & check sample output (Ctrl+Enter)">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
+                    <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z" clip-rule="evenodd" />
+                </svg>
+                Run
+            </button>
+
+            {% if compiler_mode == 'question' %}
+                <!-- SUBMIT BUTTON (runs all Test Cases) -->
+                <button type="button"
+                        id="btn-submit-code"
+                        onclick="window.PyPathCompiler && window.PyPathCompiler.submitQuestion()"
+                        class="btn btn-primary btn-sm gap-1.5 shadow-sm transition-transform active:scale-95"
+                        title="Run all test cases & submit">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
+                        <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd" />
+                    </svg>
+                    Submit
+                </button>
+            {% endif %}
+
+            <button type="button"
+                    id="btn-stop-code"
+                    onclick="window.PyPathCompiler && window.PyPathCompiler.stopCode()"
+                    disabled
+                    class="btn btn-error btn-outline btn-sm"
+                    title="Stop running program">
+                Stop
+            </button>
+
+            {% if compiler_mode == 'playground' %}
+                <button type="button"
+                        onclick="window.PyPathCompiler && window.PyPathCompiler.loadBlankScratchpad()"
+                        class="btn btn-ghost btn-sm border border-base-300"
+                        title="Load blank scratchpad">
+                    Blank
+                </button>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Student Quick Guide Strip -->
+    <div x-show="showHelp"
+         x-cloak
+         x-transition:enter="transition ease-out duration-150"
+         x-transition:enter-start="opacity-0 -translate-y-1"
+         x-transition:enter-end="opacity-100 translate-y-0"
+         class="px-4 py-2.5 bg-info/10 border-b border-info/25 text-xs flex flex-wrap items-center justify-between gap-2">
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-base-content/85">
+            <span><strong>Run</strong> (<kbd class="kbd kbd-xs">Ctrl</kbd>+<kbd class="kbd kbd-xs">Enter</kbd>) checks sample output</span>
+            {% if compiler_mode == 'question' %}
+                <span><strong>Submit</strong> runs all hidden &amp; edge test cases</span>
+            {% endif %}
+            <span><kbd class="kbd kbd-xs">Tab</kbd> inserts 4 spaces</span>
+        </div>
+        <button type="button" @click="showHelp = false" class="btn btn-ghost btn-xs">Close</button>
+    </div>
+
+    <!-- Animated Execution Sweep Bar -->
+    <div class="py-running-progress-line" aria-hidden="true"></div>
+
+    <!-- Split Workspace: Top Editor + Bottom Slide-Up Terminal (expands to 50% on Run or Submit) -->
+    <div id="compiler-workspace-body" class="py-compiler-workspace flex flex-col relative overflow-hidden">
+
+        <!-- Editor + Stdin Region -->
+        <div class="flex-1 min-h-0 flex flex-col bg-base-100">
+            <div class="flex-1 min-h-0 relative py-cm-host">
+                <textarea id="code-editor" aria-label="Python code editor"></textarea>
+            </div>
+
+            <!-- Live Editor Metrics Footer -->
+            <div class="px-3 py-1 bg-base-200/75 border-t border-base-300/80 flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono text-base-content/65 shrink-0">
+                <span id="editor-live-metrics">0 lines • 0 chars</span>
+                <span id="editor-live-constructs" class="hidden sm:inline">Ready to code</span>
+            </div>
+
+            <!-- Collapsible Program Input (stdin) -->
+            <div id="stdin-collapse-box" class="collapse collapse-arrow rounded-none border-t border-base-300 bg-base-200/45 shrink-0">
+                <input id="stdin-collapse-toggle" type="checkbox" />
+                <div class="collapse-title py-2 min-h-0 text-xs font-semibold uppercase tracking-wider text-base-content/70 flex items-center gap-2">
+                    <span>Program Input (stdin)</span>
+                    <span id="stdin-needed-badge" class="badge badge-info badge-xs hidden">input() detected</span>
+                    <span class="font-normal normal-case text-base-content/55 hidden sm:inline">
+                        — sample input for <code class="font-mono">Run</code>
+                    </span>
+                </div>
+                <div class="collapse-content pt-0 pb-2.5 px-3.5">
+                    <textarea id="compiler-stdin"
+                              rows="2"
+                              class="textarea textarea-bordered w-full font-mono text-xs bg-base-100"
+                              placeholder="Example:&#10;Aarav&#10;2006"></textarea>
+                </div>
+            </div>
+        </div>
+
+        <!-- Slide-Up Terminal Drawer (slides smoothly to 50% height when Run or Submit is pressed) -->
+        <div id="compiler-terminal-drawer"
+             class="py-terminal-drawer bg-neutral text-neutral-content border-t border-neutral-content/20"
+             :class="terminalOpen ? 'is-expanded' : 'is-collapsed'">
+
+            <!-- Always-visible Terminal Bar -->
+            <div class="px-3 sm:px-4 h-11 min-h-[44px] border-b border-neutral-content/15 flex items-center justify-between gap-2 shrink-0 bg-neutral">
+                <div class="flex items-center gap-1.5 min-w-0 overflow-x-auto">
+                    <button type="button"
+                            @click="outputTab = 'terminal'; terminalOpen = true"
+                            class="btn btn-xs transition-colors shrink-0"
+                            :class="outputTab === 'terminal' ? 'btn-primary' : 'btn-ghost text-neutral-content/75 hover:text-neutral-content'">
+                        Terminal
+                    </button>
+                    <button type="button"
+                            @click="outputTab = 'graph'; terminalOpen = true; window.PyPathGraphs && window.PyPathGraphs.refreshOutputGraph()"
+                            class="btn btn-xs gap-1.5 transition-colors shrink-0"
+                            :class="outputTab === 'graph' ? 'btn-primary' : 'btn-ghost text-neutral-content/75 hover:text-neutral-content'">
+                        Output Graph
+                        <span id="output-graph-count-badge" class="badge badge-xs badge-accent hidden font-mono">0</span>
+                    </button>
+                    <button type="button"
+                            @click="outputTab = 'telemetry'; terminalOpen = true; window.PyPathGraphs && window.PyPathGraphs.refreshTelemetryMini()"
+                            class="btn btn-xs transition-colors shrink-0 hidden sm:inline-flex"
+                            :class="outputTab === 'telemetry' ? 'btn-primary' : 'btn-ghost text-neutral-content/75 hover:text-neutral-content'">
+                        Run Telemetry
+                    </button>
+
+                    <span id="compiler-runtime" class="badge badge-ghost badge-xs text-[11px] hidden ml-1 font-mono shrink-0"></span>
+                    <span id="terminal-run-feedback" class="badge badge-xs hidden ml-1 font-medium shrink-0"></span>
+                </div>
+
+                <div class="flex items-center gap-1 shrink-0">
+                    <button type="button"
+                            x-show="terminalOpen && outputTab === 'terminal'"
+                            onclick="window.PyPathCompiler && window.PyPathCompiler.copyOutput(this)"
+                            class="btn btn-ghost btn-xs text-neutral-content/70 hover:text-neutral-content hidden sm:inline-flex">
+                        Copy
+                    </button>
+                    <button type="button"
+                            x-show="terminalOpen"
+                            onclick="window.PyPathCompiler && window.PyPathCompiler.clearOutput()"
+                            class="btn btn-ghost btn-xs text-neutral-content/70 hover:text-neutral-content">
+                        Clear
+                    </button>
+                    <button type="button"
+                            id="btn-toggle-terminal"
+                            @click="terminalOpen = !terminalOpen"
+                            class="btn btn-ghost btn-xs gap-1 text-neutral-content/85 hover:text-white border border-neutral-content/20"
+                            :aria-expanded="terminalOpen.toString()"
+                            :title="terminalOpen ? 'Minimize terminal' : 'Slide terminal up to half'">
+                        <span class="hidden sm:inline" x-text="terminalOpen ? 'Minimize' : 'Terminal'"></span>
+                        <svg xmlns="http://www.w3.org/2000/svg"
+                             class="w-3.5 h-3.5 transition-transform duration-300"
+                             :class="terminalOpen ? 'rotate-180' : ''"
+                             fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M5 15l7-7 7 7" />
+                        </svg>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Scrollable Drawer Body -->
+            <div class="flex-1 min-h-0 overflow-y-auto py-thin-scroll">
+                <div x-show="outputTab === 'terminal'"
+                     class="p-3.5 sm:p-4 font-mono text-xs sm:text-sm leading-relaxed space-y-2.5">
+                    <p id="compiler-empty" class="text-neutral-content/55 italic font-sans text-xs">
+                        {% if compiler_mode == 'question' %}
+                            Click <strong>Run</strong> to test sample output or <strong>Submit</strong> to run all test cases — the terminal slides open automatically.
+                        {% else %}
+                            Click <strong>Run</strong> (or press Ctrl+Enter) — the terminal slides open automatically with your output.
+                        {% endif %}
+                    </p>
+                    <pre id="compiler-stdout" class="hidden whitespace-pre-wrap break-words text-emerald-300"></pre>
+                    <pre id="compiler-stderr" class="hidden whitespace-pre-wrap break-words text-rose-300"></pre>
+
+                    <!-- Terminal Test Cases Summary (shown after Submit) -->
+                    <div id="terminal-submit-summary" class="hidden rounded-lg border px-3 py-2.5 text-xs font-sans space-y-1.5"></div>
+
+                    <div id="compiler-error-tip" class="hidden rounded-lg bg-amber-500/15 border border-amber-400/30 px-3 py-2 text-xs text-amber-200 font-sans space-y-1.5">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div><strong>Friendly Hint:</strong> <span id="compiler-error-tip-text"></span></div>
+                            <button type="button"
+                                    id="compiler-jump-line-btn"
+                                    class="btn btn-xs btn-warning btn-outline hidden font-mono">
+                                Jump to line
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div x-show="outputTab === 'graph'" x-cloak class="p-3.5 sm:p-4">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+                        <p class="text-xs text-neutral-content/75">
+                            Automatically plots numbers &amp; <code class="font-mono text-cyan-300">label: value</code> pairs printed by your Python code.
+                        </p>
+                        <div class="join border border-neutral-content/20 rounded-md">
+                            <button type="button"
+                                    id="output-chart-bar-btn"
+                                    onclick="window.PyPathGraphs && window.PyPathGraphs.setOutputChartType('bar')"
+                                    class="btn btn-xs join-item btn-primary">Bar</button>
+                            <button type="button"
+                                    id="output-chart-line-btn"
+                                    onclick="window.PyPathGraphs && window.PyPathGraphs.setOutputChartType('line')"
+                                    class="btn btn-xs join-item btn-ghost text-neutral-content/80">Line</button>
+                        </div>
+                    </div>
+                    <div id="compiler-output-graph-container" class="w-full min-h-[120px]"></div>
+                </div>
+
+                <div x-show="outputTab === 'telemetry'" x-cloak class="p-3.5 sm:p-4">
+                    <div id="compiler-telemetry-container" class="w-full min-h-[120px]"></div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>

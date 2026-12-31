@@ -1,0 +1,90 @@
+<div class="card bg-base-100/95 backdrop-blur border border-base-300 py-surface-card"
+     x-data="{ showTopicGuide: true }">
+    <div class="card-body p-4 sm:p-5 gap-4">
+
+        <!-- Topic Header -->
+        <div class="py-stagger py-stagger-1 flex flex-wrap items-start justify-between gap-3 border-b border-base-300 pb-3.5">
+            <div class="space-y-1">
+                <div class="flex flex-wrap items-center gap-1.5">
+                    <span class="badge badge-primary badge-sm font-mono">Level {{ active_level.number }}</span>
+                    <span class="badge badge-secondary badge-outline badge-sm">{{ active_level.short_title }}</span>
+                    <span id="active-topic-completion-pill"
+                          data-topic-status-pill="{{ active_topic.slug }}"
+                          class="badge badge-ghost badge-sm font-mono">
+                        0 / {{ active_topic.questions|length }} Solved
+                    </span>
+                </div>
+                <h2 class="text-xl sm:text-2xl font-bold tracking-tight">{{ active_topic.title }}</h2>
+                <p class="text-sm text-base-content/75">{{ active_topic.summary }}</p>
+            </div>
+
+            <button type="button"
+                    @click="showTopicGuide = !showTopicGuide"
+                    class="btn btn-xs sm:btn-sm btn-ghost border border-base-300 shrink-0">
+                <span x-text="showTopicGuide ? 'Hide Topic Notes' : 'Show Topic Notes'">Hide Topic Notes</span>
+            </button>
+        </div>
+
+        <!-- Collapsible Topic Concepts + Example + Visual Graph -->
+        <div x-show="showTopicGuide"
+             x-transition:enter="transition ease-out duration-150"
+             x-transition:enter-start="opacity-0 -translate-y-1"
+             x-transition:enter-end="opacity-100 translate-y-0"
+             class="space-y-3 rounded-xl border border-base-300/80 bg-base-200/40 p-3.5">
+            <ul class="space-y-1.5 text-xs sm:text-sm">
+                {% for point in active_topic.concepts %}
+                    <li class="flex items-start gap-2">
+                        <span class="mt-0.5 w-4 h-4 rounded bg-primary/15 text-primary font-mono text-[10px] font-bold flex items-center justify-center shrink-0">{{ forloop.counter }}</span>
+                        <span>{{ point }}</span>
+                    </li>
+                {% endfor %}
+            </ul>
+
+            <pre class="rounded-lg bg-base-100 border border-base-300 p-2.5 text-xs font-mono overflow-x-auto leading-relaxed"><code>{{ active_topic.example_code }}</code></pre>
+
+            <!-- Level Visual Concept Graph -->
+            <div class="rounded-lg border border-base-300/80 bg-base-100 p-3 space-y-2">
+                <div class="flex items-center justify-between">
+                    <span class="text-[11px] font-semibold uppercase tracking-wider text-base-content/65">Interactive Concept Visual</span>
+                    <span id="concept-graph-mode-badge" class="badge badge-ghost badge-xs font-mono">Model</span>
+                </div>
+                <div id="lesson-concept-graph-body" data-slug="{{ active_level.slug }}"></div>
+            </div>
+        </div>
+
+        <!-- List of Questions in this Topic -->
+        <section class="space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+                <h3 class="text-xs font-semibold uppercase tracking-wider text-base-content/65">
+                    List of Questions in This Topic ({{ active_topic.questions|length }})
+                </h3>
+                <span class="text-[11px] text-base-content/60">Solve all {{ active_topic.questions|length }} with test cases to complete topic</span>
+            </div>
+
+            <div class="space-y-2.5">
+                {% for q in active_topic.questions %}
+                    <div data-topic-question-card="{{ q.id }}"
+                         class="py-stagger py-stagger-{{ forloop.counter }} rounded-xl border border-base-300 bg-base-100 hover:border-primary/55 p-3.5 sm:p-4 transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div class="space-y-1 min-w-0">
+                            <div class="flex flex-wrap items-center gap-1.5">
+                                <span class="badge badge-primary badge-sm font-mono">Question {{ forloop.counter }}</span>
+                                <span class="badge badge-outline badge-xs">{{ q.difficulty }}</span>
+                                <span class="badge badge-ghost badge-xs font-mono">{{ q.test_cases|length }} Test Cases</span>
+                                <span data-question-status="{{ q.id }}" class="badge badge-ghost badge-xs">Unsolved</span>
+                            </div>
+                            <h4 class="font-bold text-sm sm:text-base">{{ q.title }}</h4>
+                            <p class="text-xs text-base-content/75 line-clamp-2">{{ q.prompt }}</p>
+                        </div>
+
+                        <a href="{% url 'core:question_workspace' q.id %}"
+                           class="btn btn-sm btn-primary shrink-0 gap-1.5 shadow-sm">
+                            <span data-question-cta="{{ q.id }}">Solve</span>
+                            <span>&rarr;</span>
+                        </a>
+                    </div>
+                {% endfor %}
+            </div>
+        </section>
+
+    </div>
+</div>

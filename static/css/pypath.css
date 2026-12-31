@@ -1,0 +1,381 @@
+/* PyPath Original Dynamic UI, Animations & Graph Styling */
+
+:root {
+    --py-accent: #4f46e5;
+    --py-accent-soft: rgba(79, 70, 229, 0.12);
+    --py-secondary: #0891b2;
+    --py-secondary-soft: rgba(8, 145, 178, 0.12);
+    --py-success: #10b981;
+    --py-warning: #f59e0b;
+    --py-error: #ef4444;
+    --py-grid-dot: rgba(15, 23, 42, 0.08);
+    --py-glow-1: rgba(79, 70, 229, 0.09);
+    --py-glow-2: rgba(6, 182, 212, 0.08);
+    --py-card-shadow: 0 8px 28px -12px rgba(15, 23, 42, 0.12);
+    --py-card-hover: 0 14px 36px -14px rgba(79, 70, 229, 0.18);
+    --py-chart-grid: rgba(100, 116, 139, 0.18);
+    --py-chart-text: #475569;
+    --py-tooltip-bg: #0f172a;
+    --py-tooltip-fg: #f8fafc;
+}
+
+[data-theme="dark"] {
+    --py-accent: #818cf8;
+    --py-accent-soft: rgba(129, 140, 248, 0.16);
+    --py-secondary: #22d3ee;
+    --py-secondary-soft: rgba(34, 211, 238, 0.14);
+    --py-success: #34d399;
+    --py-warning: #fbbf24;
+    --py-error: #fb7185;
+    --py-grid-dot: rgba(148, 163, 184, 0.09);
+    --py-glow-1: rgba(99, 102, 241, 0.14);
+    --py-glow-2: rgba(34, 211, 238, 0.11);
+    --py-card-shadow: 0 10px 30px -14px rgba(0, 0, 0, 0.48);
+    --py-card-hover: 0 16px 38px -14px rgba(99, 102, 241, 0.25);
+    --py-chart-grid: rgba(148, 163, 184, 0.16);
+    --py-chart-text: #94a3b8;
+    --py-tooltip-bg: #1e293b;
+    --py-tooltip-fg: #f8fafc;
+}
+
+html {
+    scroll-behavior: smooth;
+}
+
+/* Original Ambient Animated Backdrop */
+.py-ambient-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    overflow: hidden;
+    background-image: radial-gradient(var(--py-grid-dot) 1px, transparent 1px);
+    background-size: 24px 24px;
+}
+
+.py-ambient-backdrop::before,
+.py-ambient-backdrop::after {
+    content: "";
+    position: absolute;
+    width: 44rem;
+    height: 44rem;
+    border-radius: 9999px;
+    filter: blur(80px);
+    opacity: 0.85;
+    will-change: transform;
+}
+
+.py-ambient-backdrop::before {
+    top: -14rem;
+    left: -10rem;
+    background: radial-gradient(circle, var(--py-glow-1) 0%, transparent 70%);
+    animation: pyFloatDriftA 22s ease-in-out infinite alternate;
+}
+
+.py-ambient-backdrop::after {
+    bottom: -16rem;
+    right: -10rem;
+    background: radial-gradient(circle, var(--py-glow-2) 0%, transparent 70%);
+    animation: pyFloatDriftB 26s ease-in-out infinite alternate;
+}
+
+@keyframes pyFloatDriftA {
+    0% { transform: translate3d(0, 0, 0) scale(1); }
+    100% { transform: translate3d(5rem, 3.5rem, 0) scale(1.08); }
+}
+
+@keyframes pyFloatDriftB {
+    0% { transform: translate3d(0, 0, 0) scale(1); }
+    100% { transform: translate3d(-4.5rem, -3rem, 0) scale(1.1); }
+}
+
+/* Elevated Cards & Interactive Surfaces */
+.py-surface-card {
+    box-shadow: var(--py-card-shadow);
+    transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1),
+                box-shadow 0.25s cubic-bezier(0.22, 1, 0.36, 1),
+                border-color 0.25s ease;
+}
+
+.py-surface-card:hover {
+    box-shadow: var(--py-card-hover);
+}
+
+/* Brand Emblem Pulse */
+.py-brand-mark {
+    position: relative;
+    transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.group:hover .py-brand-mark {
+    transform: rotate(-6deg) scale(1.06);
+}
+
+.py-brand-node {
+    transform-origin: center;
+    animation: pyNodePulse 3.6s ease-in-out infinite;
+}
+
+@keyframes pyNodePulse {
+    0%, 100% { opacity: 0.75; transform: scale(1); }
+    50% { opacity: 1; transform: scale(1.18); }
+}
+
+/* Staggered Entrance Animations on Load & HTMX Swap */
+@keyframes pySlideFadeIn {
+    0% {
+        opacity: 0;
+        transform: translateY(10px);
+    }
+    100% {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.py-stagger {
+    opacity: 0;
+    animation: pySlideFadeIn 0.42s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.py-stagger-1 { animation-delay: 0.03s; }
+.py-stagger-2 { animation-delay: 0.07s; }
+.py-stagger-3 { animation-delay: 0.11s; }
+.py-stagger-4 { animation-delay: 0.15s; }
+.py-stagger-5 { animation-delay: 0.19s; }
+.py-stagger-6 { animation-delay: 0.23s; }
+.py-stagger-7 { animation-delay: 0.27s; }
+
+/* HTMX Swap Smooth Indicator */
+#lesson-panel.htmx-swapping {
+    opacity: 0.45;
+    transform: translateY(4px);
+    transition: opacity 0.16s ease, transform 0.16s ease;
+}
+
+#lesson-panel.htmx-settling {
+    opacity: 1;
+    transform: translateY(0);
+    transition: opacity 0.22s ease, transform 0.22s ease;
+}
+
+/* Compiler Running Shimmer Halo & Slide-Up Terminal Workspace */
+.py-compiler-card {
+    position: relative;
+}
+
+.py-compiler-workspace {
+    height: 510px;
+}
+
+@media (min-width: 1024px) {
+    .py-compiler-workspace {
+        height: clamp(500px, 68vh, 640px);
+    }
+}
+
+.py-cm-host .CodeMirror {
+    height: 100% !important;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    font-size: var(--py-editor-font-size, 14px);
+    line-height: 1.55;
+    border-radius: 0;
+}
+
+.py-error-line {
+    background: rgba(244, 63, 94, 0.16) !important;
+}
+
+.py-terminal-drawer {
+    height: 44px;
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    transition: height 0.36s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.28s ease;
+    will-change: height;
+}
+
+.py-terminal-drawer.is-expanded {
+    height: 50%;
+    box-shadow: 0 -10px 28px -12px rgba(15, 23, 42, 0.45);
+}
+
+.py-compiler-card.is-running {
+    border-color: var(--py-secondary) !important;
+    box-shadow: 0 0 0 3px var(--py-secondary-soft), var(--py-card-shadow);
+}
+
+.py-running-progress-line {
+    height: 2px;
+    width: 100%;
+    overflow: hidden;
+    position: relative;
+    background: transparent;
+}
+
+.py-compiler-card.is-running .py-running-progress-line::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    width: 42%;
+    background: linear-gradient(90deg, transparent, var(--py-secondary), var(--py-accent), transparent);
+    animation: pyRunSweep 1.15s linear infinite;
+}
+
+@keyframes pyRunSweep {
+    0% { transform: translateX(-110%); }
+    100% { transform: translateX(260%); }
+}
+
+/* Stdin Highlight Pulse when input() is detected */
+.py-stdin-needed {
+    background: linear-gradient(90deg, var(--py-accent-soft), transparent);
+    transition: background 0.3s ease;
+}
+
+/* Interactive Complete Button Spring */
+@keyframes pyCompleteBounce {
+    0% { transform: scale(1); }
+    35% { transform: scale(1.08); }
+    70% { transform: scale(0.97); }
+    100% { transform: scale(1); }
+}
+
+.py-complete-pop {
+    animation: pyCompleteBounce 0.42s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* Animated SVG Flow Lines & Graph Transitions */
+.py-flow-dash {
+    stroke-dasharray: 6 6;
+    animation: pyFlowDash 1.4s linear infinite;
+}
+
+@keyframes pyFlowDash {
+    to {
+        stroke-dashoffset: -24;
+    }
+}
+
+.py-svg-draw {
+    transition: stroke-dashoffset 0.85s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.py-bar-grow {
+    transform-box: fill-box;
+    transform-origin: bottom center;
+    animation: pyBarGrow 0.55s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+@keyframes pyBarGrow {
+    0% {
+        transform: scaleY(0.05);
+        opacity: 0.25;
+    }
+    100% {
+        transform: scaleY(1);
+        opacity: 1;
+    }
+}
+
+.py-point-pop {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: pyPointPop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) backwards;
+}
+
+@keyframes pyPointPop {
+    0% {
+        transform: scale(0);
+        opacity: 0;
+    }
+    100% {
+        transform: scale(1);
+        opacity: 1;
+    }
+}
+
+/* Interactive Chart Nodes & Tooltips */
+.py-chart-node {
+    cursor: pointer;
+    transition: filter 0.18s ease, opacity 0.18s ease;
+}
+
+.py-chart-node:hover {
+    filter: drop-shadow(0 0 6px var(--py-accent));
+}
+
+.py-chart-tooltip {
+    position: fixed;
+    z-index: 60;
+    pointer-events: none;
+    background: var(--py-tooltip-bg);
+    color: var(--py-tooltip-fg);
+    border: 1px solid rgba(148, 163, 184, 0.24);
+    border-radius: 0.5rem;
+    padding: 0.45rem 0.65rem;
+    font-size: 0.75rem;
+    line-height: 1.35;
+    box-shadow: 0 12px 24px -8px rgba(0, 0, 0, 0.35);
+    opacity: 0;
+    transform: translate(-50%, -115%) scale(0.95);
+    transition: opacity 0.14s ease, transform 0.14s ease;
+    max-width: 240px;
+}
+
+.py-chart-tooltip.is-visible {
+    opacity: 1;
+    transform: translate(-50%, -125%) scale(1);
+}
+
+/* Confetti Overlay Canvas */
+#pypath-confetti-canvas {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 70;
+}
+
+/* Custom Sleek Scrollbar */
+.py-thin-scroll::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+}
+.py-thin-scroll::-webkit-scrollbar-track {
+    background: transparent;
+}
+.py-thin-scroll::-webkit-scrollbar-thumb {
+    background: rgba(148, 163, 184, 0.35);
+    border-radius: 9999px;
+}
+.py-thin-scroll::-webkit-scrollbar-thumb:hover {
+    background: rgba(148, 163, 184, 0.55);
+}
+
+/* Reduced Motion Accessibility */
+@media (prefers-reduced-motion: reduce) {
+    html {
+        scroll-behavior: auto;
+    }
+    .py-ambient-backdrop::before,
+    .py-ambient-backdrop::after,
+    .py-brand-node,
+    .py-flow-dash,
+    .py-compiler-card.is-running .py-running-progress-line::after,
+    .py-stagger,
+    .py-bar-grow,
+    .py-point-pop,
+    .py-complete-pop {
+        animation: none !important;
+        opacity: 1 !important;
+        transform: none !important;
+    }
+    .py-svg-draw,
+    .py-surface-card,
+    .py-chart-node,
+    .py-terminal-drawer {
+        transition: none !important;
+    }
+}

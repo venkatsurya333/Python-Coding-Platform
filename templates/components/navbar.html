@@ -1,42 +1,118 @@
-<header class="navbar bg-base-100 border-b border-base-300 h-14 min-h-14 px-3 sm:px-6 sticky top-0 z-30">
-    <div class="flex-1 flex items-center gap-3 min-w-0">
-        <a href="{% url 'core:dashboard' %}" class="flex items-center gap-2.5 group">
-            <div class="w-8 h-8 rounded-lg bg-primary text-primary-content flex items-center justify-center font-bold text-sm shadow-sm">
-                Py
-            </div>
-            <span class="font-bold text-base tracking-tight">PyPath</span>
-        </a>
-    </div>
+<header class="bg-base-100/90 backdrop-blur-md border-b border-base-300 sticky top-0 z-30 transition-colors duration-200">
+    <div class="navbar h-14 min-h-14 px-3 sm:px-6 max-w-[1440px] mx-auto">
+        <div class="flex-1 flex items-center gap-3 lg:gap-5 min-w-0">
+            <a href="{% url 'core:home' %}" class="flex items-center gap-2.5 group shrink-0">
+                <!-- Original Geometric PyPath Node Emblem -->
+                <div class="py-brand-mark w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-600 via-primary to-cyan-500 text-white flex items-center justify-center shadow-sm">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 28 28" class="w-5 h-5" fill="none" aria-hidden="true">
+                        <path d="M7 20L12.5 14.5L16.5 17.5L21 9" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+                        <circle cx="7" cy="20" r="2.1" fill="currentColor"/>
+                        <circle cx="12.5" cy="14.5" r="1.9" fill="currentColor"/>
+                        <circle cx="16.5" cy="17.5" r="1.9" fill="currentColor"/>
+                        <circle cx="21" cy="9" r="2.4" fill="#67e8f9" class="py-brand-node"/>
+                    </svg>
+                </div>
+                <div class="flex flex-col leading-none">
+                    <span class="font-bold text-base tracking-tight">PyPath</span>
+                    <span class="text-[10px] font-medium text-base-content/55 tracking-wide hidden sm:inline">8-Level Studio</span>
+                </div>
+            </a>
 
-    <div class="flex-none flex items-center gap-3 sm:gap-4">
-        <!-- Lesson Progress Summary (updated from localStorage) -->
-        <div class="flex items-center gap-2 bg-base-200/80 border border-base-300 rounded-lg px-2.5 py-1.5"
-             id="nav-progress-total"
-             data-total="{{ total_lessons|default:8 }}">
-            <div class="text-xs font-medium whitespace-nowrap">
-                <span id="nav-progress-count" class="font-bold text-primary">0</span>
-                <span class="text-base-content/70">/ {{ total_lessons|default:8 }} done</span>
-            </div>
-            <progress id="nav-progress-bar"
-                      class="progress progress-primary w-14 sm:w-20 h-2"
-                      value="0"
-                      max="{{ total_lessons|default:8 }}"></progress>
+            <!-- Desktop Multi-Page Navigation Selections -->
+            <nav aria-label="Main navigation" class="hidden md:flex items-center gap-1 bg-base-200/80 border border-base-300/80 rounded-xl p-1">
+                <a href="{% url 'core:home' %}"
+                   class="btn btn-xs sm:btn-sm rounded-lg gap-1.5 border-none {% if active_page == 'home' %}btn-primary shadow-sm{% else %}btn-ghost text-base-content/75 hover:text-base-content{% endif %}">
+                    Home
+                </a>
+                <a href="{% url 'core:learn' %}"
+                   class="btn btn-xs sm:btn-sm rounded-lg gap-1.5 border-none {% if active_page == 'learn' %}btn-primary shadow-sm{% else %}btn-ghost text-base-content/75 hover:text-base-content{% endif %}">
+                    Learn
+                </a>
+                <a href="{% url 'core:topics' %}"
+                   class="btn btn-xs sm:btn-sm rounded-lg gap-1.5 border-none {% if active_page == 'topics' %}btn-primary shadow-sm{% else %}btn-ghost text-base-content/75 hover:text-base-content{% endif %}">
+                    Levels &amp; Topics
+                </a>
+                <a href="{% url 'core:playground' %}"
+                   class="btn btn-xs sm:btn-sm rounded-lg gap-1.5 border-none {% if active_page == 'playground' %}btn-primary shadow-sm{% else %}btn-ghost text-base-content/75 hover:text-base-content{% endif %}">
+                    Playground
+                </a>
+                <a href="{% url 'core:progress' %}"
+                   class="btn btn-xs sm:btn-sm rounded-lg gap-1.5 border-none {% if active_page == 'progress' %}btn-primary shadow-sm{% else %}btn-ghost text-base-content/75 hover:text-base-content{% endif %}">
+                    Badges &amp; Graphs
+                </a>
+            </nav>
         </div>
 
-        <!-- Light / Dark Theme Toggle -->
-        <button type="button"
-                class="btn btn-ghost btn-sm btn-square border border-base-300"
-                @click="toggleTheme()"
-                :title="theme === 'light' ? 'Switch to dark mode' : 'Switch to light mode'"
-                aria-label="Toggle light or dark theme">
-            <svg x-show="theme === 'light'" xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                      d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
-            </svg>
-            <svg x-show="theme === 'dark'" x-cloak xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                      d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
-            </svg>
-        </button>
+        <div class="flex-none flex items-center gap-2 sm:gap-3">
+            <!-- Quick Runs Pill linking to Progress & Graphs Page -->
+            <a href="{% url 'core:progress' %}"
+               class="btn btn-ghost btn-sm border border-base-300/90 bg-base-200/60 hover:bg-base-200 gap-2 px-2.5 hidden lg:inline-flex"
+               title="View Level Badges & Execution Graphs">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" class="w-4 h-4 text-primary" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 16h14M5 13V9m5 4V5m5 8V7"/>
+                </svg>
+                <span id="nav-run-badge" class="badge badge-primary badge-xs font-mono">0 runs</span>
+            </a>
+
+            <!-- Animated Level Progress Ring + Bar (updated from localStorage) -->
+            <a href="{% url 'core:progress' %}"
+               class="flex items-center gap-2.5 bg-base-200/80 hover:bg-base-200 border border-base-300 rounded-xl px-2.5 py-1.5 transition-all"
+               id="nav-progress-total"
+               data-total="{{ total_lessons|default:8 }}"
+               title="Open your Level Badges & Course Progress page">
+                <div class="relative w-6 h-6 flex items-center justify-center shrink-0" aria-hidden="true">
+                    <svg viewBox="0 0 28 28" class="w-6 h-6 -rotate-90">
+                        <circle cx="14" cy="14" r="10.5" fill="none" stroke="currentColor" stroke-width="3" class="text-base-300"></circle>
+                        <circle id="nav-progress-ring"
+                                cx="14" cy="14" r="10.5"
+                                fill="none"
+                                stroke="currentColor"
+                                stroke-width="3"
+                                stroke-linecap="round"
+                                stroke-dasharray="65.97"
+                                stroke-dashoffset="65.97"
+                                class="text-primary py-svg-draw"></circle>
+                    </svg>
+                </div>
+                <div class="text-xs font-medium whitespace-nowrap">
+                    <span id="nav-progress-count" class="font-bold text-primary">0</span>
+                    <span class="text-base-content/70">/ {{ total_lessons|default:8 }} lvls</span>
+                </div>
+                <progress id="nav-progress-bar"
+                          class="progress progress-primary w-10 sm:w-14 h-1.5 hidden sm:inline-block"
+                          value="0"
+                          max="{{ total_lessons|default:8 }}"></progress>
+            </a>
+
+            <!-- Light / Dark Theme Toggle -->
+            <button type="button"
+                    class="btn btn-ghost btn-sm btn-square border border-base-300 hover:border-primary/50 transition-transform active:scale-95"
+                    @click="toggleTheme()"
+                    :title="theme === 'light' ? 'Switch to dark mode' : 'Switch to light mode'"
+                    aria-label="Toggle light or dark theme">
+                <svg x-show="theme === 'light'" xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 transition-transform duration-300" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                          d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+                </svg>
+                <svg x-show="theme === 'dark'" x-cloak xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-amber-400 transition-transform duration-300" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                          d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+                </svg>
+            </button>
+        </div>
     </div>
+
+    <!-- Mobile Multi-Page Navigation Strip -->
+    <nav aria-label="Mobile navigation" class="md:hidden border-t border-base-300/70 px-3 py-1.5 flex items-center gap-1 overflow-x-auto bg-base-100/80">
+        <a href="{% url 'core:home' %}"
+           class="btn btn-xs shrink-0 rounded-lg border-none {% if active_page == 'home' %}btn-primary{% else %}btn-ghost{% endif %}">Home</a>
+        <a href="{% url 'core:learn' %}"
+           class="btn btn-xs shrink-0 rounded-lg border-none {% if active_page == 'learn' %}btn-primary{% else %}btn-ghost{% endif %}">Learn</a>
+        <a href="{% url 'core:topics' %}"
+           class="btn btn-xs shrink-0 rounded-lg border-none {% if active_page == 'topics' %}btn-primary{% else %}btn-ghost{% endif %}">Levels</a>
+        <a href="{% url 'core:playground' %}"
+           class="btn btn-xs shrink-0 rounded-lg border-none {% if active_page == 'playground' %}btn-primary{% else %}btn-ghost{% endif %}">Playground</a>
+        <a href="{% url 'core:progress' %}"
+           class="btn btn-xs shrink-0 rounded-lg border-none {% if active_page == 'progress' %}btn-primary{% else %}btn-ghost{% endif %}">Badges</a>
+    </nav>
 </header>
